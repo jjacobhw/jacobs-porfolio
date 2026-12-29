@@ -4,6 +4,7 @@ import { Desktop } from "./_components/desktop";
 import { Dock } from "./_components/dock";
 import { Home } from "./_components/home";
 import { MenuBar } from "./_components/menu-bar";
+import { Music } from "./_components/music";
 import { Timeline } from "./_components/timeline";
 import { WindowManager } from "./_components/window-manager";
 import { education, experiences, profile } from "./_data/profile";
@@ -41,7 +42,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       </head>
       <body className="wallpaper flex h-dvh flex-col overflow-hidden">
         <WindowManager>
-          <MenuBar title={profile.name || profile.handle} />
+          <MenuBar
+            title={profile.name || profile.handle}
+            resumeUrl={profile.resumeUrl}
+          />
           <main className="relative isolate min-h-0 flex-1">
             <Desktop
               contents={{
@@ -52,6 +56,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
                 "/experiences": (
                   <Timeline heading="Experiences" entries={experiences} />
                 ),
+                "/music": <Music />,
               }}
             />
             {children}

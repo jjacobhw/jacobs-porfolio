@@ -3,6 +3,7 @@ export const tabs = [
   { id: "/", title: "Home" },
   { id: "/education", title: "Education" },
   { id: "/experiences", title: "Experiences" },
+  { id: "/music", title: "Music" },
 ] as const;
 
 export type TabId = (typeof tabs)[number]["id"];

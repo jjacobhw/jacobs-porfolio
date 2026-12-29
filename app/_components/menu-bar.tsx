@@ -8,30 +8,61 @@ function subscribe(onChange: () => void) {
   return () => clearInterval(timer);
 }
 
+// For example "Tue Dec 29 2026".
+function getDate() {
+  return new Date()
+    .toLocaleDateString("en-US", {
+      weekday: "short",
+      month: "short",
+      day: "numeric",
+      year: "numeric",
+    })
+    .replaceAll(",", "");
+}
+
+// For example "9:05 AM".
 function getTime() {
-  return new Date().toLocaleString("en-US", {
-    weekday: "short",
-    month: "short",
-    day: "numeric",
+  return new Date().toLocaleTimeString("en-US", {
     hour: "numeric",
     minute: "2-digit",
   });
 }
 
 // The server can't know the visitor's time, so the clock starts empty.
-function getServerTime() {
+function getServerSnapshot() {
   return "";
 }
 
-export function MenuBar({ title }: { title: string }) {
-  const time = useSyncExternalStore(subscribe, getTime, getServerTime);
+export function MenuBar({
+  title,
+  resumeUrl,
+}: {
+  title: string;
+  resumeUrl: string;
+}) {
+  const date = useSyncExternalStore(subscribe, getDate, getServerSnapshot);
+  const time = useSyncExternalStore(subscribe, getTime, getServerSnapshot);
 
   return (
     <header className="flex h-7 shrink-0 items-center justify-between bg-white/40 px-4 text-[13px] backdrop-blur-2xl dark:bg-black/35">
-      <span className="font-semibold">{title}</span>
       <div className="flex items-center gap-3">
+        <span className="font-semibold">{title}</span>
+        <a
+          // Without an href the link is inert until resumeUrl is filled in.
+          href={resumeUrl || undefined}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="rounded-md px-2 py-0.5 font-medium hover:bg-foreground/10"
+        >
+          Resume
+        </a>
         <ThemeToggle />
-        <time>{time}</time>
+      </div>
+      <div className="flex items-center gap-3">
+        <time className="flex gap-4">
+          <span>{date}</span>
+          <span>{time}</span>
+        </time>
       </div>
     </header>
   );
