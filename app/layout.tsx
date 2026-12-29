@@ -3,6 +3,7 @@ import { Geist, Geist_Mono } from "next/font/google";
 import { Desktop } from "./_components/desktop";
 import { Dock } from "./_components/dock";
 import { Home } from "./_components/home";
+import { Intro } from "./_components/intro";
 import { MenuBar } from "./_components/menu-bar";
 import { Music } from "./_components/music";
 import { Timeline } from "./_components/timeline";
@@ -41,6 +42,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>
       <body className="wallpaper flex h-dvh flex-col overflow-hidden">
+        <Intro />
         <WindowManager>
           <MenuBar
             title={profile.name || profile.handle}
