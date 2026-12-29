@@ -8,7 +8,7 @@ export type TimelineEntry = {
 };
 
 export const profile = {
-  name: "",
+  name: "Jacob Hong-En Wei",
   handle: "@jacobhwei",
   handleUrl: "https://www.instagram.com/jacobhwei/",
   // A file in public/ is referenced without "public", e.g. "/jacob.jpg".
@@ -19,7 +19,7 @@ export const profile = {
     "Introduce yourself in a few sentences: who you are, what you enjoy building, and what you are looking for next.",
 };
 
-// Shown in the dock under the profile card. An entry without `href` goes nowhere.
+// Shown in the dock, after the page tabs. An entry without `href` goes nowhere.
 // `iconSrcDark` replaces `iconSrc` in dark mode.
 export const links: {
   label: string;
@@ -41,6 +41,7 @@ export const links: {
   },
   { label: "Spotify", iconSrc: "/icons/spotify.svg" },
   { label: "Mail", iconSrc: "/icons/apple-mail.svg" },
+  { label: "Devotionals", iconSrc: "/icons/apple-pages.svg" },
 ];
 
 export const education: TimelineEntry[] = [

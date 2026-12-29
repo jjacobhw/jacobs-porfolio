@@ -1,8 +1,12 @@
 @import "tailwindcss";
 
+/* The theme toggle decides dark mode, not the media query alone. */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
 :root {
   --background: #ffffff;
   --foreground: #171717;
+  color-scheme: light;
 }
 
 @theme inline {
@@ -12,15 +16,83 @@
   --font-mono: var(--font-geist-mono);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+[data-theme="dark"] {
+  --background: #0a0a0a;
+  --foreground: #ededed;
+  color-scheme: dark;
+}
+
+.wallpaper {
+  background:
+    radial-gradient(90% 70% at 15% 100%, #f7a072 0%, transparent 60%),
+    radial-gradient(80% 70% at 85% 80%, #d86fb0 0%, transparent 60%),
+    radial-gradient(90% 80% at 70% 0%, #5aa9f0 0%, transparent 65%),
+    linear-gradient(160deg, #9fc9f5, #8d7ddb);
+}
+
+[data-theme="dark"] .wallpaper {
+  background:
+    radial-gradient(90% 70% at 15% 100%, #7a3b2e 0%, transparent 60%),
+    radial-gradient(80% 70% at 85% 80%, #5c2a63 0%, transparent 60%),
+    radial-gradient(90% 80% at 70% 0%, #1c4a80 0%, transparent 65%),
+    linear-gradient(160deg, #0d1b33, #1d1440);
+}
+
+/*
+ * Two layers behind the content: ::before refracts the backdrop, then ::after
+ * frosts it and draws the rim. They are separate so that a browser which can't
+ * apply an SVG filter to a backdrop still gets the frosted layer. The element
+ * itself must not have a backdrop-filter, or the layers would see nothing.
+ */
+.liquid-glass {
+  --glass-tint: rgb(255 255 255 / 0.18);
+  --glass-rim: rgb(255 255 255 / 0.75);
+  --glass-glow: rgb(255 255 255 / 0.35);
+  position: relative;
+  isolation: isolate;
+  box-shadow:
+    0 12px 32px rgb(0 0 0 / 0.25),
+    0 2px 6px rgb(0 0 0 / 0.15);
+}
+
+.liquid-glass::before,
+.liquid-glass::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+.liquid-glass::before {
+  z-index: -2;
+  backdrop-filter: url("#liquid-glass-refraction");
+}
+
+.liquid-glass::after {
+  z-index: -1;
+  backdrop-filter: blur(6px) saturate(180%) brightness(1.05);
+  background: linear-gradient(
+    135deg,
+    var(--glass-glow),
+    var(--glass-tint) 35%,
+    var(--glass-tint) 65%,
+    var(--glass-glow)
+  );
+  box-shadow:
+    inset 1px 1px 1px var(--glass-rim),
+    inset -1px -1px 1px var(--glass-rim),
+    inset 0 0 12px var(--glass-glow);
+}
+
+[data-theme="dark"] .liquid-glass {
+  --glass-tint: rgb(20 20 30 / 0.25);
+  --glass-rim: rgb(255 255 255 / 0.3);
+  --glass-glow: rgb(255 255 255 / 0.1);
 }
 
 body {
-  background: var(--background);
+  background-color: var(--background);
   color: var(--foreground);
   font-family: var(--font-sans), Arial, Helvetica, sans-serif;
 }

@@ -15,14 +15,14 @@ No test runner is configured.
 
 ## Architecture
 
-A portfolio site on Next.js 16 (App Router), React 19, TypeScript and Tailwind CSS 4. Each navbar tab is its own route (`/`, `/education`, `/experiences`); the tab list is in `app/_components/navbar.tsx` and the portfolio text is in `app/_data/profile.ts`. `@/*` resolves to the repository root.
+A portfolio site on Next.js 16 (App Router), React 19, TypeScript and Tailwind CSS 4. The UI mimics a macOS desktop: a menu bar, overlapping windows, and a dock. Each dock tab is its own route (`/`, `/education`, `/experiences`) listed in `app/_data/tabs.ts`, but the pages render nothing: the layout passes every window's content to `Desktop`, and `WindowManager` tracks which are open, their stacking order and minimized state, so windows stay open across navigation. The the portfolio text is in `app/_data/profile.ts`. `@/*` resolves to the repository root.
 
 `next.config.ts` changes default behavior in ways that affect how pages must be written:
 
 - `cacheComponents: true`: data fetching is dynamic by default, caching is opted into with the `use cache` directive, and the static shell is prerendered with dynamic content streamed in. The `runtime` route segment config is not supported. Client-side navigation keeps previous routes mounted but hidden (React `<Activity>`), so component state survives navigating away and back.
 - `partialPrefetching: true`: links prefetch one reusable App Shell per route. Use `<Link prefetch={true}>` to also prefetch URL-specific content.
 
-Tailwind runs through the `@tailwindcss/turbopack` loader declared in `turbopack.rules`, so there is no PostCSS config or `tailwind.config.*`. Theme tokens are defined with `@theme inline` in `app/globals.css`, and dark mode follows `prefers-color-scheme`.
+Tailwind runs through the `@tailwindcss/turbopack` loader declared in `turbopack.rules`, so there is no PostCSS config or `tailwind.config.*`. Theme tokens are defined with `@theme inline` in `app/globals.css`, and dark mode is the `data-theme` attribute on `<html>` (the `dark:` variant is redefined to match it). It is set before paint by the script in `app/_data/theme.ts`, follows the system until the menu bar toggle saves a choice to `localStorage`.
 
 ## Project Overview
 

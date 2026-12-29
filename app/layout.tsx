@@ -1,7 +1,13 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
-import { Navbar } from "./_components/navbar";
-import { profile } from "./_data/profile";
+import { Desktop } from "./_components/desktop";
+import { Dock } from "./_components/dock";
+import { Home } from "./_components/home";
+import { MenuBar } from "./_components/menu-bar";
+import { Timeline } from "./_components/timeline";
+import { WindowManager } from "./_components/window-manager";
+import { education, experiences, profile } from "./_data/profile";
+import { themeScript } from "./_data/theme";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -27,12 +33,34 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html
       lang="en"
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      // The theme script sets data-theme before React loads.
+      suppressHydrationWarning
     >
-      <body className="flex min-h-full flex-col">
-        <Navbar />
-        <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col px-6 py-12 md:px-12 md:py-20">
-          {children}
-        </main>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+      </head>
+      <body className="wallpaper flex h-dvh flex-col overflow-hidden">
+        <WindowManager>
+          <MenuBar title={profile.name || profile.handle} />
+          <main className="relative isolate min-h-0 flex-1">
+            <Desktop
+              contents={{
+                "/": <Home />,
+                "/education": (
+                  <Timeline heading="Education" entries={education} />
+                ),
+                "/experiences": (
+                  <Timeline heading="Experiences" entries={experiences} />
+                ),
+              }}
+            />
+            {children}
+          </main>
+          {/* Fixed height so magnified icons don't shift the page. */}
+          <div className="relative z-10 flex h-24 shrink-0 items-end px-2 pb-2">
+            <Dock />
+          </div>
+        </WindowManager>
       </body>
     </html>
   );

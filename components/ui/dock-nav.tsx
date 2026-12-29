@@ -4,7 +4,13 @@ import { cn } from "@/lib/utils";
 import { cva, type VariantProps } from "class-variance-authority";
 import { motion, useReducedMotion } from "motion/react";
 import Image from "next/image";
-import { type ComponentPropsWithoutRef, type ReactNode, useState } from "react";
+import Link from "next/link";
+import {
+  type ComponentPropsWithoutRef,
+  Fragment,
+  type ReactNode,
+  useState,
+} from "react";
 
 const DOCK_EASE = [0.16, 1, 0.3, 1] as const;
 const DOCK_DURATION = 0.5;
@@ -30,7 +36,7 @@ const dockNavVariants = cva("w-full", {
 });
 
 const dockNavListVariants = cva(
-  "mb-0 flex list-none flex-row items-end justify-center p-0 text-[clamp(0.875rem,1.4vw,1.125rem)]",
+  "mx-auto mb-0 flex h-[4.5rem] w-fit max-w-full list-none flex-row items-end justify-center liquid-glass rounded-3xl px-2 pt-0 pb-2.5 text-[clamp(0.875rem,1.4vw,1.125rem)]",
   {
     variants: {
       align: {
@@ -45,7 +51,9 @@ const dockNavListVariants = cva(
   }
 );
 
-const dockNavItemVariants = cva("relative flex items-center justify-center");
+const dockNavItemVariants = cva(
+  "relative flex min-w-0 items-center justify-center"
+);
 
 const dockNavLinkVariants = cva(
   "relative z-[1] flex h-full w-full items-center justify-center px-[0.35em] py-0"
@@ -80,9 +88,13 @@ function getItemWidth(index: number, hoveredIndex: number | null) {
 }
 
 export interface DockNavItem {
+  /** Marks the current entry for assistive technology. */
+  active?: boolean;
   /** Accessible label for the icon image. */
   alt?: string;
-  /** Link destination. */
+  /** Draws a vertical divider to the left of this entry. */
+  dividerBefore?: boolean;
+  /** Link destination. Paths starting with "/" navigate in the same tab. */
   href?: string;
   /** Custom icon node. Used when `iconSrc` is not provided. */
   icon?: ReactNode;
@@ -90,6 +102,10 @@ export interface DockNavItem {
   iconSrc?: string;
   /** Visible tooltip label. */
   label: string;
+  /** Shows a dot under the icon. */
+  running?: boolean;
+  /** Called when an internal link is clicked. */
+  onSelect?: () => void;
 }
 
 export interface DockNavProps
@@ -145,63 +161,123 @@ function DockNav({
 
   return (
     <nav className={cn(dockNavVariants({ align, className }))} {...props}>
+      {/* Bends whatever is behind the dock. Used by .liquid-glass. */}
+      <svg aria-hidden className="absolute size-0">
+        <filter
+          id="liquid-glass-refraction"
+          x="0"
+          y="0"
+          width="100%"
+          height="100%"
+          colorInterpolationFilters="sRGB"
+        >
+          <feTurbulence
+            type="fractalNoise"
+            baseFrequency="0.008 0.012"
+            numOctaves="2"
+            seed="7"
+            result="noise"
+          />
+          <feGaussianBlur in="noise" stdDeviation="2" result="ripple" />
+          <feDisplacementMap
+            in="SourceGraphic"
+            in2="ripple"
+            scale="48"
+            xChannelSelector="R"
+            yChannelSelector="G"
+          />
+        </filter>
+      </svg>
       <ul className={dockNavListVariants({ align })}>
         {items.map((item, index) => {
           const isHovered = hoveredIndex === index;
           const itemKey = `${item.label}-${item.href ?? index}`;
+          const internal = item.href?.startsWith("/") ?? false;
+          const external = Boolean(item.href) && !internal;
+
+          const linkProps = {
+            "aria-current": item.active ? ("page" as const) : undefined,
+            "aria-label": item.label,
+            className: dockNavLinkVariants(),
+            onBlur: () => {
+              setHoveredIndex(null);
+            },
+            onFocus: () => {
+              setHoveredIndex(index);
+            },
+          };
+          const iconNode = (
+            <DockNavItemIcon
+              alt={item.alt}
+              icon={item.icon}
+              iconSrc={item.iconSrc}
+              label={item.label}
+            />
+          );
 
           return (
-            <motion.li
-              animate={{ width: getItemWidth(index, hoveredIndex) }}
-              className={dockNavItemVariants()}
-              initial={false}
-              key={itemKey}
-              onMouseEnter={() => {
-                setHoveredIndex(index);
-              }}
-              onMouseLeave={() => {
-                setHoveredIndex(null);
-              }}
-              transition={transition}
-            >
-              <a
-                aria-label={item.label}
-                className={dockNavLinkVariants()}
-                href={item.href ?? "#"}
-                onBlur={() => {
-                  setHoveredIndex(null);
-                }}
-                onClick={(event) => {
-                  if (!item.href) {
-                    event.preventDefault();
-                  }
-                }}
-                onFocus={() => {
+            <Fragment key={itemKey}>
+              {item.dividerBefore && (
+                <li
+                  aria-hidden
+                  className="mx-1.5 h-12 w-px shrink-0 self-end bg-foreground/25"
+                />
+              )}
+              <motion.li
+                animate={{ width: getItemWidth(index, hoveredIndex) }}
+                className={dockNavItemVariants()}
+                initial={false}
+                onMouseEnter={() => {
                   setHoveredIndex(index);
                 }}
-                rel={item.href ? "noopener noreferrer" : undefined}
-                target={item.href ? "_blank" : undefined}
-              >
-                <DockNavItemIcon
-                  alt={item.alt}
-                  icon={item.icon}
-                  iconSrc={item.iconSrc}
-                  label={item.label}
-                />
-              </a>
-              <motion.div
-                animate={{
-                  opacity: isHovered ? 1 : 0,
-                  y: isHovered ? "-140%" : "-80%",
+                onMouseLeave={() => {
+                  setHoveredIndex(null);
                 }}
-                aria-hidden
-                className={dockNavTooltipVariants()}
-                initial={false}
                 transition={transition}
               >
-                <div>{item.label}</div>
-              </motion.div>
-            </motion.li>
+                {internal ? (
+                  <Link
+                    {...linkProps}
+                    href={item.href!}
+                    onClick={item.onSelect}
+                  >
+                    {iconNode}
+                  </Link>
+                ) : (
+                  <a
+                    {...linkProps}
+                    href={item.href ?? "#"}
+                    onClick={(event) => {
+                      if (!item.href) {
+                        event.preventDefault();
+                      }
+                    }}
+                    rel={external ? "noopener noreferrer" : undefined}
+                    target={external ? "_blank" : undefined}
+                  >
+                    {iconNode}
+                  </a>
+                )}
+                {item.running && (
+                  <span
+                    aria-hidden
+                    className="absolute -bottom-2 size-1 rounded-full bg-foreground/70"
+                  />
+                )}
+                <motion.div
+                  animate={{
+                    opacity: isHovered ? 1 : 0,
+                    y: isHovered ? "-140%" : "-80%",
+                  }}
+                  aria-hidden
+                  className={dockNavTooltipVariants()}
+                  initial={false}
+                  transition={transition}
+                >
+                  <div>{item.label}</div>
+                </motion.div>
+              </motion.li>
+            </Fragment>
           );
         })}
       </ul>
