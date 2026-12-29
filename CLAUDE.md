@@ -1,0 +1,37 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+@AGENTS.md
+
+## Commands
+
+- `npm run dev`: dev server on http://localhost:3000
+- `npm run build` / `npm run start`: production build, then serve it
+- `npm run lint`: ESLint (the script is plain `eslint`). Lint one file with `npx eslint app/page.tsx`.
+- `npx next typegen && npx tsc --noEmit`: type check without a full build. `typegen` creates the global route types such as `LayoutProps<"/">` that `app/layout.tsx` uses.
+
+No test runner is configured.
+
+## Architecture
+
+A portfolio site on Next.js 16 (App Router), React 19, TypeScript and Tailwind CSS 4. Each navbar tab is its own route (`/`, `/education`, `/experiences`); the tab list is in `app/_components/navbar.tsx` and the portfolio text is in `app/_data/profile.ts`. `@/*` resolves to the repository root.
+
+`next.config.ts` changes default behavior in ways that affect how pages must be written:
+
+- `cacheComponents: true`: data fetching is dynamic by default, caching is opted into with the `use cache` directive, and the static shell is prerendered with dynamic content streamed in. The `runtime` route segment config is not supported. Client-side navigation keeps previous routes mounted but hidden (React `<Activity>`), so component state survives navigating away and back.
+- `partialPrefetching: true`: links prefetch one reusable App Shell per route. Use `<Link prefetch={true}>` to also prefetch URL-specific content.
+
+Tailwind runs through the `@tailwindcss/turbopack` loader declared in `turbopack.rules`, so there is no PostCSS config or `tailwind.config.*`. Theme tokens are defined with `@theme inline` in `app/globals.css`, and dark mode follows `prefers-color-scheme`.
+
+## Project Overview
+
+
+## Common Commands
+
+
+## Architecture & Conventions
+
+
+## Guardrails
+
