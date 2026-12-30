@@ -21,6 +21,7 @@ type WindowActions = {
   open: (id: TabId) => void;
   close: (id: TabId) => void;
   minimize: (id: TabId) => void;
+  minimizeAll: () => void;
 };
 
 const WindowContext = createContext<WindowActions | null>(null);
@@ -71,6 +72,10 @@ export function WindowManager({ children }: { children: ReactNode }) {
     open: (id) => setWindows((current) => bringToFront(current, id)),
     close: (id) =>
       setWindows((current) => current.filter((window) => window.id !== id)),
+    minimizeAll: () =>
+      setWindows((current) =>
+        current.map((window) => ({ ...window, minimized: true })),
+      ),
     minimize: (id) =>
       setWindows((current) =>
         current.map((window) =>
