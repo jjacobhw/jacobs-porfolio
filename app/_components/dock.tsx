@@ -1,37 +1,41 @@
 "use client";
 
 import { DockNav, type DockNavItem } from "@/components/ui/dock-nav";
-import { Briefcase, GraduationCap, House, type LucideIcon } from "lucide-react";
 import Image from "next/image";
 import { links } from "../_data/profile";
 import { isTabId, type TabId, tabs } from "../_data/tabs";
 import { useWindowManager } from "./window-manager";
 
 // Tabs without an entry here are opened by one of the links instead.
-const tabIcons: Partial<
-  Record<TabId, { Icon: LucideIcon; color: string }>
-> = {
-  "/home": { Icon: House, color: "from-sky-400 to-blue-600" },
-  "/education": { Icon: GraduationCap, color: "from-violet-400 to-purple-600" },
-  "/experiences": { Icon: Briefcase, color: "from-amber-400 to-orange-600" },
+const tabIcons: Partial<Record<TabId, { light: string; dark: string }>> = {
+  "/home": {
+    light: "/icons/apple-contacts.svg",
+    dark: "/icons/apple-contacts-dark.svg",
+  },
+  "/education": {
+    light: "/icons/apple-books.svg",
+    dark: "/icons/apple-books-dark.svg",
+  },
+  "/experiences": {
+    light: "/icons/apple-files.svg",
+    dark: "/icons/apple-files-dark.svg",
+  },
 };
 
-const socialItems: DockNavItem[] = links.map((link, index) => ({
-  label: link.label,
-  href: link.href,
-  dividerBefore: index === 0,
-  icon: (
+// CSS picks the image, so the server doesn't need to know the theme.
+function ThemedIcon({ src, srcDark }: { src: string; srcDark?: string }) {
+  return (
     <span className="flex aspect-square w-full items-center justify-center">
       <Image
-        src={link.iconSrc}
+        src={src}
         alt=""
         width={64}
         height={64}
-        className={`size-full object-contain ${link.iconSrcDark ? "dark:hidden" : ""}`}
+        className={`size-full object-contain ${srcDark ? "dark:hidden" : ""}`}
       />
-      {link.iconSrcDark && (
+      {srcDark && (
         <Image
-          src={link.iconSrcDark}
+          src={srcDark}
           alt=""
           width={64}
           height={64}
@@ -39,7 +43,14 @@ const socialItems: DockNavItem[] = links.map((link, index) => ({
         />
       )}
     </span>
-  ),
+  );
+}
+
+const socialItems: DockNavItem[] = links.map((link, index) => ({
+  label: link.label,
+  href: link.href,
+  dividerBefore: index === 0,
+  icon: <ThemedIcon src={link.iconSrc} srcDark={link.iconSrcDark} />,
 }));
 
 export function Dock() {
@@ -55,21 +66,14 @@ export function Dock() {
   }
 
   const tabItems = tabs.flatMap(({ id, title }): DockNavItem[] => {
-    const tabIcon = tabIcons[id];
-    if (!tabIcon) return [];
+    const iconSrc = tabIcons[id];
+    if (!iconSrc) return [];
 
-    const { Icon, color } = tabIcon;
     const item: DockNavItem = {
       label: title,
       href: id,
       ...windowState(id),
-      icon: (
-        <span
-          className={`flex aspect-square w-full items-center justify-center rounded-[22%] bg-linear-to-b text-white shadow-sm ${color}`}
-        >
-          <Icon aria-hidden className="size-3/5" />
-        </span>
-      ),
+      icon: <ThemedIcon src={iconSrc.light} srcDark={iconSrc.dark} />,
     };
     return [item];
   });

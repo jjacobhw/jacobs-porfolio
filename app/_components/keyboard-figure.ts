@@ -1,6 +1,6 @@
 // The wallpaper's keyboard: a sixty-key board that can be turned by dragging.
-// Keys sink under the pointer, and it assembles itself on a PCB when `play` is
-// called. Layout and proportions follow the Keyboard figure in
+// Keys sink under the pointer, the labelled ones can be clicked, and it
+// assembles itself on a PCB when `play` is called. Layout and proportions follow the Keyboard figure in
 // @lucasmarkes/hairline (MIT, Copyright (c) 2026 Lucas Marques), whose camera
 // is fixed.
 
@@ -22,11 +22,53 @@ const CASE_HEIGHT = 8;
 const TRAVEL = 8; // How far a key can sink.
 const REACH = 2 * UNIT; // How far a press spreads to its neighbours.
 
+// What the labelled keys do, by row and column.
+export type KeyAction =
+  | "theme"
+  | "resume"
+  | "menu"
+  | "dock"
+  | "info"
+  | "github"
+  | "email"
+  | "linkedin";
+
+const LABELS: Record<
+  string,
+  {
+    action: KeyAction;
+    name: string;
+    text?: string;
+    icons?: Record<string, string>;
+  }
+> = {
+  // Icons are drawn in a 24 by 24 box. CSS shows the one that fits the theme.
+  "0,0": {
+    action: "theme",
+    name: "Toggle dark mode",
+    icons: {
+      moon: "M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z",
+      sun: "M8 12a4 4 0 1 0 8 0a4 4 0 1 0-8 0M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M6.3 17.7l-1.4 1.4M19.1 4.9l-1.4 1.4",
+    },
+  },
+  "0,13": { action: "resume", name: "Open resume", text: "Resume" },
+  "1,0": { action: "menu", name: "Show or hide the menu bar", text: "Menu" },
+  "1,13": { action: "dock", name: "Show or hide the dock", text: "Dock" },
+  "2,0": { action: "info", name: "How to use this site", text: "Info" },
+  "2,12": { action: "github", name: "GitHub, in a new tab", text: "GitHub" },
+  "3,0": { action: "email", name: "Contact me by email", text: "Contact" },
+  "3,11": {
+    action: "linkedin",
+    name: "LinkedIn, in a new tab",
+    text: "LinkedIn",
+  },
+};
+
 // The view. Yaw turns the board; pitch is how far above it the eye is.
-const HOME = { yaw: 45, pitch: 30 };
+const HOME = { yaw: 24, pitch: 49 };
 const MIN_PITCH = 18;
 const MAX_PITCH = 85;
-const SCALE = 1.42;
+const SCALE = 1.65;
 const CENTRE = [200, 162];
 
 // The assembly: switches drop first, then caps, as a wave across the board.
@@ -137,9 +179,17 @@ function makeCamera() {
   const path = (points: Screen[], closed = true) =>
     `M${points.map(([x, y]) => `${x.toFixed(2)} ${y.toFixed(2)}`).join("L")}${closed ? "Z" : ""}`;
 
+  /** Lays a flat drawing, centred on 0 0, onto the plane at height z. */
+  function lay(u: number, v: number, z: number) {
+    const [x, y] = project([u, v, z]);
+    const matrix = [cos, sin * flat, -sin, cos * flat].map((n) => n * SCALE);
+    return `matrix(${[...matrix, x, y].map((n) => n.toFixed(4)).join(" ")})`;
+  }
+
   return {
     aim,
     unproject,
+    lay,
     line: (points: Point[], closed = true) => path(points.map(project), closed),
     solid: (points: Point[]) => path(hull(points.map(project))),
     /** Which way u and v run: +1 towards the viewer, -1 away. */
@@ -147,7 +197,11 @@ function makeCamera() {
   };
 }
 
-export function createKeyboard(svg: SVGSVGElement, reducedMotion: boolean) {
+export function createKeyboard(
+  svg: SVGSVGElement,
+  reducedMotion: boolean,
+  onAction: (action: KeyAction) => void,
+) {
   const camera = makeCamera();
   let { yaw, pitch } = HOME;
   // Every drawn line, so that turning the board can redraw them all.
@@ -256,11 +310,48 @@ export function createKeyboard(svg: SVGSVGElement, reducedMotion: boolean) {
     const top = draw(key.cap, "nf lo", () =>
       camera.line(inset(2.6, key.height)),
     );
+    const label = LABELS[`${key.row},${key.column}`];
+    let redrawLabel = () => {};
+    if (label) {
+      const group = element<SVGGElement>("g", { class: "label" });
+      if (label.text) {
+        const text = element<SVGTextElement>("text", {
+          "text-anchor": "middle",
+          "dominant-baseline": "central",
+        });
+        text.textContent = label.text;
+        group.append(text);
+      } else {
+        for (const [name, d] of Object.entries(label.icons!)) {
+          group.append(
+            element("path", {
+              class: `nf icon ${name}`,
+              d,
+              // Centres the 24 unit box, then shrinks it to fit the cap.
+              transform: "scale(0.25) translate(-12 -12)",
+            }),
+          );
+        }
+      }
+      redrawLabel = () =>
+        group.setAttribute(
+          "transform",
+          camera.lay(key.u, v0 + UNIT / 2, key.height),
+        );
+      redraws.push(redrawLabel);
+      redrawLabel();
+      key.cap.append(group);
+      key.cap.setAttribute("role", "button");
+      key.cap.setAttribute("tabindex", "0");
+      key.cap.setAttribute("aria-label", label.name);
+    }
+
     return {
       side: side.path,
       redraw: () => {
         side.redraw();
         top.redraw();
+        redrawLabel();
       },
     };
   });
@@ -292,7 +383,6 @@ export function createKeyboard(svg: SVGSVGElement, reducedMotion: boolean) {
   restack();
 
   // Pressing keys.
-  const enter = keys.find((key) => key.row === 2 && key.column === 12)!;
   let lit: Key | null = null;
   let frame = 0;
   let last = 0;
@@ -313,18 +403,11 @@ export function createKeyboard(svg: SVGSVGElement, reducedMotion: boolean) {
     frame = moving ? requestAnimationFrame(step) : 0;
   }
 
-  function press(pressed: Key, at: number[], reach: number, depth: number) {
-    for (const key of keys) {
-      const du = Math.max(key.u0 - at[0], 0, at[0] - key.u1);
-      const v0 = key.row * UNIT;
-      const dv = Math.max(v0 - at[1], 0, at[1] - v0 - UNIT);
-      const share =
-        key === pressed ? 1 : Math.max(0, 1 - Math.hypot(du, dv) / reach);
-      key.target = key.full - TRAVEL * depth * share;
-    }
+  /** Moves the keys to their targets and outlines the one being pressed. */
+  function settle(pressed: Key | null) {
     if (lit !== pressed) {
       if (lit) caps[keys.indexOf(lit)].side.classList.remove("hi");
-      caps[keys.indexOf(pressed)].side.classList.add("hi");
+      if (pressed) caps[keys.indexOf(pressed)].side.classList.add("hi");
       lit = pressed;
     }
     if (!frame) {
@@ -333,10 +416,26 @@ export function createKeyboard(svg: SVGSVGElement, reducedMotion: boolean) {
     }
   }
 
-  // At rest, enter sits a little way down.
-  const rest = () => press(enter, [enter.u, enter.v], 1.6 * UNIT, 0.6);
+  function press(pressed: Key, at: number[], reach: number) {
+    for (const key of keys) {
+      const du = Math.max(key.u0 - at[0], 0, at[0] - key.u1);
+      const v0 = key.row * UNIT;
+      const dv = Math.max(v0 - at[1], 0, at[1] - v0 - UNIT);
+      const share =
+        key === pressed ? 1 : Math.max(0, 1 - Math.hypot(du, dv) / reach);
+      key.target = key.full - TRAVEL * share;
+    }
+    settle(pressed);
+  }
 
-  function hover(event: PointerEvent) {
+  // At rest, every key is all the way up.
+  function rest() {
+    for (const key of keys) key.target = key.full;
+    settle(null);
+  }
+
+  /** The key under the pointer, and where on the ground it was hit. */
+  function hit(event: MouseEvent) {
     const matrix = svg.getScreenCTM();
     if (!matrix) return;
     const { x, y } = new DOMPoint(event.clientX, event.clientY).matrixTransform(
@@ -350,11 +449,18 @@ export function createKeyboard(svg: SVGSVGElement, reducedMotion: boolean) {
         v >= key.row * UNIT &&
         v < (key.row + 1) * UNIT
       ) {
-        press(key, [u, v], REACH, 1);
-        return;
+        return { key, at: [u, v] };
       }
     }
-    rest();
+  }
+
+  const labelOf = (key: Key) => LABELS[`${key.row},${key.column}`];
+
+  function hover(event: PointerEvent) {
+    const found = hit(event);
+    svg.style.cursor = found && labelOf(found.key) ? "pointer" : "";
+    if (found) press(found.key, found.at, REACH);
+    else rest();
   }
 
   // Turning.
@@ -367,6 +473,8 @@ export function createKeyboard(svg: SVGSVGElement, reducedMotion: boolean) {
   }
 
   let grab: { x: number; y: number; yaw: number; pitch: number } | null = null;
+  // Tells a click apart from the end of a turn.
+  let dragged = false;
   const listeners = new AbortController();
   const { signal } = listeners;
   const listen = <K extends keyof SVGSVGElementEventMap>(
@@ -379,10 +487,16 @@ export function createKeyboard(svg: SVGSVGElement, reducedMotion: boolean) {
     event.preventDefault();
     svg.setPointerCapture(event.pointerId);
     grab = { x: event.clientX, y: event.clientY, yaw, pitch };
-    rest();
+    dragged = false;
+    hover(event);
   });
   listen("pointermove", (event) => {
     if (!grab) return hover(event);
+    const moved = Math.hypot(event.clientX - grab.x, event.clientY - grab.y);
+    // Ignore jitter, so that a click doesn't turn the board.
+    if (!dragged && moved < 5) return;
+    dragged = true;
+    svg.style.cursor = "";
     // The near edge follows the pointer.
     turnTo(
       grab.yaw - (event.clientX - grab.x) * 0.4,
@@ -393,8 +507,31 @@ export function createKeyboard(svg: SVGSVGElement, reducedMotion: boolean) {
   listen("pointerleave", () => {
     if (!grab) rest();
   });
-  listen("dblclick", () => turnTo(HOME.yaw, HOME.pitch));
+  listen("click", (event) => {
+    if (dragged) return;
+    const found = hit(event);
+    const label = found && labelOf(found.key);
+    if (label) onAction(label.action);
+  });
+  listen("dblclick", (event) => {
+    const found = hit(event);
+    // Clicking a labelled key twice shouldn't also move the board.
+    if (!found || !labelOf(found.key)) turnTo(HOME.yaw, HOME.pitch);
+  });
+  const focusedKey = (target: EventTarget | null) =>
+    keys.find((key) => key.cap === target);
+  listen("focusin", (event) => {
+    const key = focusedKey(event.target);
+    if (key) press(key, [key.u, key.v], REACH);
+  });
+  listen("focusout", rest);
   listen("keydown", (event) => {
+    const key = focusedKey(event.target);
+    if (key && (event.key === "Enter" || event.key === " ")) {
+      event.preventDefault();
+      if (!event.repeat) onAction(labelOf(key).action);
+      return;
+    }
     const turns: Record<string, [number, number]> = {
       ArrowLeft: [10, 0],
       ArrowRight: [-10, 0],
@@ -406,8 +543,6 @@ export function createKeyboard(svg: SVGSVGElement, reducedMotion: boolean) {
     event.preventDefault();
     turnTo(yaw + turn[0], pitch + turn[1]);
   });
-
-  rest();
 
   // Assembly.
   const animations: Animation[] = [];

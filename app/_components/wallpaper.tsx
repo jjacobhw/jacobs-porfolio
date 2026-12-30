@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react";
 import { INTRO_DONE } from "./intro-done";
 import { createKeyboard } from "./keyboard-figure";
+import { useShell } from "./shell";
 
 /**
  * The desktop behind the windows. It must sit among them rather than behind
@@ -11,11 +12,13 @@ import { createKeyboard } from "./keyboard-figure";
  */
 export function Wallpaper() {
   const svg = useRef<SVGSVGElement>(null);
+  const { run } = useShell();
 
   useEffect(() => {
     const keyboard = createKeyboard(
       svg.current!,
       matchMedia("(prefers-reduced-motion: reduce)").matches,
+      run,
     );
     // The caps stay off until the loading screen has gone.
     window.addEventListener(INTRO_DONE, keyboard.play, { once: true });
@@ -23,7 +26,7 @@ export function Wallpaper() {
       window.removeEventListener(INTRO_DONE, keyboard.play);
       keyboard.destroy();
     };
-  }, []);
+  }, [run]);
 
   return (
     <div className="@container-size absolute inset-0 -z-10 flex items-center justify-center">
@@ -31,10 +34,10 @@ export function Wallpaper() {
       <svg
         ref={svg}
         viewBox="0 0 400 320"
-        role="img"
+        role="group"
         tabIndex={0}
-        aria-label="Keyboard. Drag or use the arrow keys to rotate it; double-click to reset."
-        className="keyboard aspect-5/4 w-[min(100cqw,125cqh)] cursor-grab touch-none select-none active:cursor-grabbing"
+        aria-label="Keyboard. Its labelled keys are buttons. Drag or use the arrow keys to rotate it; double-click to reset."
+        className="keyboard aspect-5/4 w-[min(100cqw,125cqh,56rem)] cursor-grab overflow-visible touch-none select-none active:cursor-grabbing"
       />
     </div>
   );

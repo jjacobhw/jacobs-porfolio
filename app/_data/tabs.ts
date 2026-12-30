@@ -1,6 +1,6 @@
 // Each tab is a route that opens a window of the same name.
 export const tabs = [
-  { id: "/home", title: "Home" },
+  { id: "/home", title: "About" },
   { id: "/education", title: "Education" },
   { id: "/experiences", title: "Experiences" },
   { id: "/music", title: "Music" },

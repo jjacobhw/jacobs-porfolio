@@ -15,7 +15,7 @@ No test runner is configured.
 
 ## Architecture
 
-A portfolio site on Next.js 16 (App Router), React 19, TypeScript and Tailwind CSS 4. The UI mimics a macOS desktop: a menu bar, overlapping windows, and a dock. Each dock tab is its own route (`/home`, `/education`, `/experiences`, `/music`; `/` is the bare desktop) listed in `app/_data/tabs.ts`, but the pages render nothing: the layout passes every window's content to `Desktop`, and `WindowManager` tracks which are open, their stacking order and minimized state, so windows stay open across navigation. The the portfolio text is in `app/_data/profile.ts`. `@/*` resolves to the repository root.
+A portfolio site on Next.js 16 (App Router), React 19, TypeScript and Tailwind CSS 4. The UI mimics a macOS desktop: a menu bar, overlapping windows, and a dock. Each dock tab is its own route (`/home`, `/education`, `/experiences`, `/music`; `/` is the bare desktop) listed in `app/_data/tabs.ts`, but the pages render nothing: the layout passes every window's content to `Desktop`, and `WindowManager` tracks which are open, their stacking order and minimized state, so windows stay open across navigation. The menu bar and dock start hidden: the labelled keys of the desktop keyboard (`keyboard-figure.ts`) show them, open the popups and follow links, all handled in `app/_components/shell.tsx`. The portfolio text is in `app/_data/profile.ts`. `@/*` resolves to the repository root.
 
 `next.config.ts` changes default behavior in ways that affect how pages must be written:
 

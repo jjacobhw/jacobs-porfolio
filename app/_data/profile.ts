@@ -13,9 +13,9 @@ export const profile = {
   handleUrl: "https://www.instagram.com/jacobhwei/",
   // Opened by the menu bar's Resume button: a full URL, or a file in public/
   // such as "/resume.pdf".
-  resumeUrl: "",
-  // Opened by the menu bar's Email button, e.g. "you@example.com".
-  email: "",
+  resumeUrl: "/resume.pdf",
+  // Used by the Email key and the menu bar's Email button.
+  email: "jhwei@ucsc.edu",
   // A file in public/ is referenced without "public", e.g. "/jacob.jpg".
   photo:
     "/jacob.jpg",
@@ -23,6 +23,9 @@ export const profile = {
   introduction:
     "Hello, I'm Jacob! I have a passion for software development, where my specialization lies within cloud computing, AI infrastructure and explainable AI. In my free time, I like to read the Bible, listen to music, cook, golf, building computers, spending time outdoors with friends and going to the beach. Feel free to learn more about me in the dock and thanks for checking out my portfolio!",
 };
+
+// Shown by the keyboard's info key, one paragraph per entry.
+export const instructions: string[] = ["Instructions coming soon."];
 
 // Shown in the dock, after the page tabs. An entry without `href` goes nowhere.
 // `iconSrcDark` replaces `iconSrc` in dark mode.
@@ -38,7 +41,11 @@ export const links: {
     iconSrc: "/icons/github.svg",
     iconSrcDark: "/icons/github-dark.svg",
   },
-  { label: "LinkedIn", iconSrc: "/icons/linkedin.svg" },
+  {
+    label: "LinkedIn",
+    href: "https://www.linkedin.com/in/jacob-wei",
+    iconSrc: "/icons/linkedin.svg",
+  },
   {
     label: "Instagram",
     href: profile.handleUrl,
@@ -46,7 +53,6 @@ export const links: {
   },
   { label: "Spotify", href: "/music", iconSrc: "/icons/spotify.svg" },
   { label: "Mail", iconSrc: "/icons/apple-mail.svg" },
-  { label: "Devotionals", iconSrc: "/icons/apple-pages.svg" },
 ];
 
 export const education: TimelineEntry[] = [

@@ -19,6 +19,17 @@ function applyTheme(theme: string) {
   document.documentElement.setAttribute("data-theme", theme);
 }
 
+export function toggleTheme() {
+  const current = document.documentElement.getAttribute("data-theme");
+  const next = current === "dark" ? "light" : "dark";
+  applyTheme(next);
+  try {
+    localStorage.setItem(THEME_KEY, next);
+  } catch {
+    // Storage can be blocked. The theme then lasts until the page reloads.
+  }
+}
+
 export function ThemeToggle() {
   useLayoutEffect(() => {
     const system = matchMedia(DARK_QUERY);
@@ -35,27 +46,16 @@ export function ThemeToggle() {
     return () => system.removeEventListener("change", sync);
   }, []);
 
-  function toggle() {
-    const current = document.documentElement.getAttribute("data-theme");
-    const next = current === "dark" ? "light" : "dark";
-    applyTheme(next);
-    try {
-      localStorage.setItem(THEME_KEY, next);
-    } catch {
-      // Storage can be blocked. The theme then lasts until the page reloads.
-    }
-  }
-
   // CSS picks the icon, so the server doesn't need to know the theme.
   return (
     <button
       type="button"
       aria-label="Toggle dark mode"
-      onClick={toggle}
+      onClick={toggleTheme}
       className="flex size-6 cursor-pointer items-center justify-center rounded-md hover:bg-foreground/10"
     >
-      <Moon aria-hidden className="size-3.5 dark:hidden" />
-      <Sun aria-hidden className="hidden size-3.5 dark:block" />
+      <Sun aria-hidden className="size-3.5 dark:hidden" />
+      <Moon aria-hidden className="hidden size-3.5 dark:block" />
     </button>
   );
 }

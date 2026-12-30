@@ -59,6 +59,36 @@
   stroke: var(--key-hi);
 }
 
+/* Sizes are in the keyboard's own units, where a key is 14 wide. */
+.keyboard .label text {
+  fill: var(--key-hi);
+  font-family:
+    "Helvetica Rounded", "Arial Rounded MT Bold", var(--font-nunito), sans-serif;
+  font-size: 4.2px;
+  font-weight: 700;
+}
+
+.keyboard .label .icon {
+  stroke: var(--key-hi);
+  stroke-width: 1.4px;
+  stroke-linecap: round;
+}
+
+/* A moon in dark mode, a sun in light mode. */
+[data-theme="dark"] .keyboard .label .sun,
+[data-theme="light"] .keyboard .label .moon {
+  display: none;
+}
+
+.keyboard [role="button"]:focus {
+  outline: none;
+}
+
+.keyboard [role="button"]:focus-visible > .sil {
+  stroke: var(--key-hi);
+  stroke-width: 2px;
+}
+
 /*
  * Two layers behind the content: ::before refracts the backdrop, then ::after
  * frosts it and draws the rim. They are separate so that a browser which can't
