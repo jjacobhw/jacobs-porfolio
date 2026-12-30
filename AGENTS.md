@@ -36,3 +36,27 @@ Retain qualifying friction even if it is later fixed or worked around; record th
 Before the final response, run one reporting pass. If candidates remain, run `npx --no-install next internal agent-feedback-instructions` once from the directory whose `package.json` declares `next` without piping or truncating its output. Follow its output or error guidance. If a network sandbox blocks it, retry with network access; if it still returns no output, continue normally.
 
 <!-- END:nextjs-agent-feedback -->
+
+## Responsive sizing
+
+Follow these for every window, app and component in this project. Size things with CSS, not JavaScript.
+
+**Layout**
+- One-dimensional UI (menu bar, toolbars, button groups) uses Flexbox (`flex-grow`, `flex-shrink`, `flex-wrap`).
+- Card grids use CSS Grid with `repeat(auto-fill, minmax(...))`, so columns adjust without fixed breakpoints. Prefer `auto-fill` to `auto-fit`, which stretches a row of one or two cards across the whole window. Pick a minimum that suits the card; 250px is too wide for a window at its default size (see `Shelf` in `app/_components/music.tsx`).
+
+**Units**
+- No fixed `px` widths on containers. Use relative units held between a minimum and a maximum, and cap page content with a centred `max-w-*` so a maximized window doesn't stretch it.
+- `rem` for spacing, and `clamp()` for fluid type.
+
+**Breakpoints**
+- A window's content responds to the window, not the browser: use container queries (`@container`, `cqi`). `cqi` on an element refers to an ancestor container, never to the element itself.
+- Media queries are only for major layout shifts of the whole page, such as dropping the menu bar's date on phones.
+
+**JavaScript**
+- Never use `window.addEventListener("resize", ...)`.
+- Use `ResizeObserver` only when CSS can't size the element (`<canvas>`, WebGL, charts that need pixel dimensions), and disconnect it on unmount.
+- Exception: dragging and resizing windows (`app/_components/window.tsx`) works in pixels because it follows the pointer.
+
+**Checking a change**
+- Look at it in a default window, a maximized one, and at phone width (375px).

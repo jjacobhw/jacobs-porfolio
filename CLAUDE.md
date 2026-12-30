@@ -24,6 +24,10 @@ A portfolio site on Next.js 16 (App Router), React 19, TypeScript and Tailwind C
 
 Tailwind runs through the `@tailwindcss/turbopack` loader declared in `turbopack.rules`, so there is no PostCSS config or `tailwind.config.*`. Theme tokens are defined with `@theme inline` in `app/globals.css`, and dark mode is the `data-theme` attribute on `<html>` (the `dark:` variant is redefined to match it). It is set before paint by the script in `app/_data/theme.ts`, follows the system until the menu bar toggle saves a choice to `localStorage`.
 
+## Responsive sizing
+
+Every window and component follows the "Responsive sizing" rules in `AGENTS.md`: CSS only (no resize listeners), container queries for window content, `clamp()` type, `auto-fill` grids and capped widths.
+
 ## Project Overview
 
 

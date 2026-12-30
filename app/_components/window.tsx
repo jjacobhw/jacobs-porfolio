@@ -212,7 +212,7 @@ export function Window({
         }}
         className="relative flex h-10 shrink-0 touch-none items-center justify-center border-b border-foreground/10 px-4 select-none"
       >
-        <div className="group absolute left-4 flex gap-2 text-[10px] leading-none font-bold text-black/60">
+        <div className="group absolute left-4 flex gap-2 text-[0.625rem] leading-none font-bold text-black/60">
           <button
             type="button"
             aria-label="Close window"

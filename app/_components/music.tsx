@@ -47,7 +47,8 @@ function Cover({
   );
 }
 
-// Five cards to a line, or three in a narrow window.
+// As many columns as fit. The minimum grows with the window, so a wide one gets
+// bigger cards as well as more room, up to the width the page is capped at.
 function Shelf({
   heading,
   items,
@@ -60,7 +61,7 @@ function Shelf({
   return (
     <section className="mt-8">
       <h2 className="title-section">{heading}</h2>
-      <ul className="mt-3 grid grid-cols-5 gap-3 @max-[30rem]:grid-cols-3">
+      <ul className="mt-3 grid grid-cols-[repeat(auto-fill,minmax(clamp(7.5rem,17cqi,11rem),1fr))] gap-3">
           {items.map((item, index) => {
             const card = (
               <>
@@ -102,9 +103,7 @@ async function MusicContent() {
     <>
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-meta flex items-center gap-1.5">
-          </p>
-          <h1 className="title-hero mt-1">Music I Like</h1>
+          <h1 className="title-hero">Music I Like</h1>
         </div>
         {music.profileUrl && (
           <a
@@ -156,8 +155,7 @@ export function Music() {
     <div
       className={`${inter.variable} ${jakarta.variable} spotify @container -mx-6 -my-8 min-h-[calc(100%+4rem)] px-5 py-8 md:-mx-12 md:px-8`}
     >
-      {/* Everything in here grows and shrinks with the window's width. */}
-      <div className="spotify-scale">
+      <div className="mx-auto w-full max-w-5xl">
         <Suspense fallback={<p className="text-meta">Loading music…</p>}>
           <MusicContent />
         </Suspense>

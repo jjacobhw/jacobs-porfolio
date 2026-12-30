@@ -48,13 +48,13 @@ export function MenuBar({
   const time = useSyncExternalStore(subscribe, getTime, getServerSnapshot);
 
   return (
-    <header className="flex h-7 shrink-0 items-center justify-between bg-white/40 px-4 text-[13px] backdrop-blur-2xl dark:bg-black/35">
-      <div className="flex items-center gap-3">
+    <header className="flex min-h-7 shrink-0 items-center justify-between gap-2 bg-white/40 px-[clamp(0.5rem,2vw,1rem)] text-[0.8125rem] backdrop-blur-2xl dark:bg-black/35">
+      <div className="flex min-w-0 items-center gap-[clamp(0.25rem,1.5vw,0.75rem)]">
         <button
           type="button"
           title="Minimize all windows"
           onClick={minimizeAll}
-          className="cursor-pointer rounded-md px-2 py-0.5 font-semibold hover:bg-foreground/10"
+          className="min-w-0 cursor-pointer truncate rounded-md px-2 py-0.5 font-semibold hover:bg-foreground/10"
         >
           {title}
         </button>
@@ -76,9 +76,10 @@ export function MenuBar({
         </a>
         <ThemeToggle />
       </div>
-      <div className="flex items-center gap-3">
+      <div className="flex shrink-0 items-center">
         <time className="flex gap-4">
-          <span>{date}</span>
+          {/* Phones only have room for the time. */}
+          <span className="max-sm:hidden">{date}</span>
           <span>{time}</span>
         </time>
       </div>

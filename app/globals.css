@@ -130,23 +130,10 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 
-/* --u is one "design pixel": 1px when the content is 702px wide, as in a window
-   at its default size. Spacing utilities and type are all multiples of it. */
-.spotify .spotify-scale {
-  --u: calc(100cqw / 702);
-  --spacing: calc(var(--u) * 4);
-}
-
-/* Narrow windows show fewer cards per line, so they can be relatively larger. */
-@container (max-width: 30rem) {
-  .spotify .spotify-scale {
-    --u: calc(100cqw / 420);
-  }
-}
-
+/* Type follows the window's width (cqi), between a floor and a ceiling. */
 .spotify .title-hero {
   font-family: var(--font-display);
-  font-size: calc(var(--u) * 32);
+  font-size: clamp(1.5rem, 1rem + 2.5cqi, 2.5rem);
   font-weight: 800;
   line-height: 1.1;
   letter-spacing: -0.03em;
@@ -154,20 +141,20 @@ body {
 
 .spotify .title-section {
   font-family: var(--font-display);
-  font-size: calc(var(--u) * 20);
+  font-size: clamp(1.125rem, 0.9rem + 0.8cqi, 1.5rem);
   font-weight: 700;
   line-height: 1.2;
   letter-spacing: -0.02em;
 }
 
 .spotify .text-body {
-  font-size: calc(var(--u) * 14);
+  font-size: clamp(0.8125rem, 0.75rem + 0.25cqi, 1rem);
   font-weight: 400;
   line-height: 1.4;
 }
 
 .spotify .text-meta {
-  font-size: calc(var(--u) * 12);
+  font-size: clamp(0.75rem, 0.7rem + 0.15cqi, 0.875rem);
   font-weight: 500;
   color: #b3b3b3;
 }
