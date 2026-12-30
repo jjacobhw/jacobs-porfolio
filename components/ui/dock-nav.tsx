@@ -22,6 +22,15 @@ const DOCK_WIDTH = {
   active: "5.2rem",
 } as const;
 
+// Icons are centred in the dock, so each would grow both ways on hover. Lifting
+// it by half of what it gains keeps its bottom edge still.
+const DOCK_LIFT = {
+  [DOCK_WIDTH.base]: "0rem",
+  [DOCK_WIDTH.far]: "-0.325rem",
+  [DOCK_WIDTH.close]: "-0.65rem",
+  [DOCK_WIDTH.active]: "-0.975rem",
+} as const;
+
 const dockNavVariants = cva("w-full", {
   variants: {
     align: {
@@ -36,7 +45,7 @@ const dockNavVariants = cva("w-full", {
 });
 
 const dockNavListVariants = cva(
-  "mx-auto mb-0 flex h-[4.5rem] w-fit max-w-full list-none flex-row items-end justify-center liquid-glass rounded-3xl px-2 pt-0 pb-2.5 text-[clamp(0.875rem,1.4vw,1.125rem)]",
+  "mx-auto mb-0 flex h-[4.5rem] w-fit max-w-full list-none flex-row items-center justify-center liquid-glass rounded-3xl px-2 py-0 text-[clamp(0.875rem,1.4vw,1.125rem)]",
   {
     variants: {
       align: {
@@ -220,11 +229,14 @@ function DockNav({
               {item.dividerBefore && (
                 <li
                   aria-hidden
-                  className="mx-1.5 h-12 w-px shrink-0 self-end bg-foreground/25"
+                  className="mx-1.5 h-12 w-px shrink-0 bg-foreground/25"
                 />
               )}
               <motion.li
-                animate={{ width: getItemWidth(index, hoveredIndex) }}
+                animate={{
+                  width: getItemWidth(index, hoveredIndex),
+                  y: DOCK_LIFT[getItemWidth(index, hoveredIndex)],
+                }}
                 className={dockNavItemVariants()}
                 initial={false}
                 onMouseEnter={() => {
