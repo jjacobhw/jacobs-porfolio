@@ -1,0 +1,479 @@
+// The wallpaper's keyboard: a sixty-key board that can be turned by dragging.
+// Keys sink under the pointer, and it assembles itself on a PCB when `play` is
+// called. Layout and proportions follow the Keyboard figure in
+// @lucasmarkes/hairline (MIT, Copyright (c) 2026 Lucas Marques), whose camera
+// is fixed.
+
+// Ground units: u runs along a row, v from the back row to the front, and z is
+// height above the top of the case.
+const UNIT = 14;
+const ROWS = [
+  [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2],
+  [1.5, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1.5],
+  [1.75, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2.25],
+  [2.25, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2.75],
+  [1.5, 1, 1.5, 7, 1.5, 1, 1.5],
+];
+const ROW_HEIGHT = [12.6, 11.3, 10.4, 11, 11.8];
+const WIDTH = 15 * UNIT;
+const DEPTH = ROWS.length * UNIT;
+const BEZEL = 6; // How far the case reaches past the keys.
+const CASE_HEIGHT = 8;
+const TRAVEL = 8; // How far a key can sink.
+const REACH = 2 * UNIT; // How far a press spreads to its neighbours.
+
+// The view. Yaw turns the board; pitch is how far above it the eye is.
+const HOME = { yaw: 45, pitch: 30 };
+const MIN_PITCH = 18;
+const MAX_PITCH = 85;
+const SCALE = 1.42;
+const CENTRE = [200, 162];
+
+// The assembly: switches drop first, then caps, as a wave across the board.
+const DROP = 90;
+const FALL = 500;
+const CAPS_AT = 650;
+const SWEEP = 420;
+const ROW_LAG = 45;
+// The last cap lands by CAPS_AT + SWEEP + 4 * ROW_LAG + FALL = 1750ms.
+
+type Point = [u: number, v: number, z?: number];
+type Screen = [x: number, y: number];
+
+function element<T extends SVGElement>(
+  tag: string,
+  attributes: Record<string, string> = {},
+) {
+  const node = document.createElementNS("http://www.w3.org/2000/svg", tag);
+  for (const name in attributes) node.setAttribute(name, attributes[name]);
+  return node as T;
+}
+
+const shape = (className: string) =>
+  element<SVGPathElement>("path", { class: className });
+
+function rounded(
+  [u0, v0, u1, v1]: [number, number, number, number],
+  radius: number,
+  z: number,
+): Point[] {
+  const corners = [
+    [u1 - radius, v1 - radius, 0],
+    [u0 + radius, v1 - radius, 90],
+    [u0 + radius, v0 + radius, 180],
+    [u1 - radius, v0 + radius, 270],
+  ];
+  return corners.flatMap(([u, v, start]) =>
+    [0, 30, 60, 90].map((turn): Point => {
+      const angle = ((start + turn) * Math.PI) / 180;
+      return [u + radius * Math.cos(angle), v + radius * Math.sin(angle), z];
+    }),
+  );
+}
+
+const square = (u: number, v: number, half: number, z = 0): Point[] => [
+  [u - half, v - half, z],
+  [u + half, v - half, z],
+  [u + half, v + half, z],
+  [u - half, v + half, z],
+];
+
+const circle = (u: number, v: number, radius: number): Point[] =>
+  Array.from({ length: 12 }, (_, i) => {
+    const angle = (i / 12) * Math.PI * 2;
+    return [u + radius * Math.cos(angle), v + radius * Math.sin(angle)];
+  });
+
+/** The outline round a set of points, which is how a solid looks from afar. */
+function hull(points: Screen[]) {
+  const sorted = [...points].sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  const turn = (o: Screen, a: Screen, b: Screen) =>
+    (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+  const half = (list: Screen[]) => {
+    const out: Screen[] = [];
+    for (const p of list) {
+      while (out.length > 1 && turn(out.at(-2)!, out.at(-1)!, p) <= 0) {
+        out.pop();
+      }
+      out.push(p);
+    }
+    return out.slice(0, -1);
+  };
+  return [...half(sorted), ...half(sorted.reverse())];
+}
+
+function makeCamera() {
+  let cos = 1;
+  let sin = 0;
+  let flat = 0.5; // How much depth is foreshortened.
+  let upright = 0.87; // And height.
+
+  function aim(yaw: number, pitch: number) {
+    cos = Math.cos((yaw * Math.PI) / 180);
+    sin = Math.sin((yaw * Math.PI) / 180);
+    flat = Math.sin((pitch * Math.PI) / 180);
+    upright = Math.cos((pitch * Math.PI) / 180);
+  }
+
+  function project([u, v, z = 0]: Point): Screen {
+    const du = u - WIDTH / 2;
+    const dv = v - DEPTH / 2;
+    return [
+      CENTRE[0] + SCALE * (du * cos - dv * sin),
+      CENTRE[1] + SCALE * ((du * sin + dv * cos) * flat - z * upright),
+    ];
+  }
+
+  /** The spot at height z that is drawn at x, y. */
+  function unproject([x, y]: Screen, z: number) {
+    const across = (x - CENTRE[0]) / SCALE;
+    const deep = ((y - CENTRE[1]) / SCALE + z * upright) / flat;
+    return [
+      across * cos + deep * sin + WIDTH / 2,
+      deep * cos - across * sin + DEPTH / 2,
+    ];
+  }
+
+  const path = (points: Screen[], closed = true) =>
+    `M${points.map(([x, y]) => `${x.toFixed(2)} ${y.toFixed(2)}`).join("L")}${closed ? "Z" : ""}`;
+
+  return {
+    aim,
+    unproject,
+    line: (points: Point[], closed = true) => path(points.map(project), closed),
+    solid: (points: Point[]) => path(hull(points.map(project))),
+    /** Which way u and v run: +1 towards the viewer, -1 away. */
+    facing: () => ({ u: sin >= 0 ? 1 : -1, v: cos >= 0 ? 1 : -1 }),
+  };
+}
+
+export function createKeyboard(svg: SVGSVGElement, reducedMotion: boolean) {
+  const camera = makeCamera();
+  let { yaw, pitch } = HOME;
+  // Every drawn line, so that turning the board can redraw them all.
+  const redraws: (() => void)[] = [];
+
+  function draw(parent: SVGElement, className: string, d: () => string) {
+    const path = shape(className);
+    const redraw = () => path.setAttribute("d", d());
+    redraws.push(redraw);
+    redraw();
+    parent.append(path);
+    return { path, redraw };
+  }
+
+  camera.aim(yaw, pitch);
+
+  // The case and the PCB on it.
+  const base = element("g");
+  const caseBox = [-BEZEL, -BEZEL, WIDTH + BEZEL, DEPTH + BEZEL] as const;
+  draw(base, "sil", () =>
+    camera.solid([
+      ...rounded([...caseBox], 9, -CASE_HEIGHT),
+      ...rounded([...caseBox], 9, 0),
+    ]),
+  );
+  draw(base, "nf lo", () => camera.line(rounded([...caseBox], 9, 0)));
+
+  const keys = ROWS.flatMap((row, r) => {
+    let x = 0;
+    return row.map((w, column) => {
+      const u0 = x * UNIT;
+      const u1 = (x += w) * UNIT;
+      return {
+        u0,
+        u1,
+        u: (u0 + u1) / 2,
+        v: (r + 0.5) * UNIT,
+        row: r,
+        column,
+        full: ROW_HEIGHT[r],
+        height: ROW_HEIGHT[r],
+        target: ROW_HEIGHT[r],
+        cap: element<SVGGElement>("g"),
+      };
+    });
+  });
+  type Key = (typeof keys)[number];
+
+  const flatLine = (className: string, points: Point[], closed = true) =>
+    draw(base, className, () => camera.line(points, closed));
+
+  // Each row's scan line, stepping round the sockets at 45 degrees.
+  ROWS.forEach((_, r) => {
+    const v = (r + 1) * UNIT - 1.2;
+    const steps = keys
+      .filter((key) => key.row === r)
+      .flatMap(({ u }): Point[] => [
+        [u - 5, v - 2],
+        [u - 3, v],
+        [u + 3, v],
+        [u + 5, v - 2],
+      ]);
+    flatLine("nf lo", [[-2, v - 2], ...steps, [WIDTH + 2, v - 2]], false);
+  });
+
+  for (const { u, v, row } of keys) {
+    // A socket: its outline, centre hole, pin holes and trace.
+    flatLine("nf lo", square(u, v, 5));
+    flatLine("nf", circle(u, v, 1.7));
+    flatLine("nf", circle(u - 2.8, v - 2, 0.8));
+    flatLine("nf", circle(u + 1.8, v - 3.3, 0.8));
+    const end = row === ROWS.length - 1 ? 3 : 5;
+    flatLine(
+      "nf lo",
+      [
+        [u + 1.8, v - 3.3],
+        [u + 6, v - 3.3],
+        [u + 6, v + end],
+      ],
+      false,
+    );
+  }
+
+  // Screw holes, set between keys.
+  for (const [u, v] of [
+    [UNIT, UNIT],
+    [WIDTH - 2 * UNIT, UNIT],
+    [WIDTH / 2, 2 * UNIT],
+    [UNIT * 2.25, DEPTH - UNIT],
+    [WIDTH - UNIT * 2.75, DEPTH - UNIT],
+  ]) {
+    flatLine("nf", circle(u, v, 2));
+  }
+
+  const caps = keys.map((key) => {
+    const v0 = key.row * UNIT;
+    const inset = (by: number, z: number) =>
+      rounded(
+        [key.u0 + by, v0 + by, key.u1 - by, v0 + UNIT - by],
+        by > 1 ? 2 : 2.6,
+        z,
+      );
+    const side = draw(key.cap, "sil", () =>
+      camera.solid([...inset(0.8, 1), ...inset(2.6, key.height)]),
+    );
+    const top = draw(key.cap, "nf lo", () =>
+      camera.line(inset(2.6, key.height)),
+    );
+    return {
+      side: side.path,
+      redraw: () => {
+        side.redraw();
+        top.redraw();
+      },
+    };
+  });
+
+  const switchLayer = element("g");
+  const capLayer = element("g");
+  svg.append(base, switchLayer, capLayer);
+
+  // Far things are painted first. Rows never overlap one another, nor keys
+  // within a row, so ordering by row and then column is always right.
+  let painted = "";
+  let switches: { key: Key; group: SVGGElement }[] = [];
+
+  function restack() {
+    const facing = camera.facing();
+    const order = `${facing.u},${facing.v}`;
+    if (order === painted) return;
+    painted = order;
+
+    const byDepth = (a: Key, b: Key) =>
+      (a.row - b.row) * facing.v || (a.column - b.column) * facing.u;
+    capLayer.append(...[...keys].sort(byDepth).map((key) => key.cap));
+    switchLayer.append(
+      ...[...switches]
+        .sort((a, b) => byDepth(a.key, b.key))
+        .map((part) => part.group),
+    );
+  }
+  restack();
+
+  // Pressing keys.
+  const enter = keys.find((key) => key.row === 2 && key.column === 12)!;
+  let lit: Key | null = null;
+  let frame = 0;
+  let last = 0;
+
+  function step(now: number) {
+    const ease = reducedMotion
+      ? 1
+      : 1 - Math.exp(-Math.min(now - last, 50) / 55);
+    last = now;
+    let moving = false;
+    keys.forEach((key, i) => {
+      if (key.height === key.target) return;
+      key.height += (key.target - key.height) * ease;
+      if (Math.abs(key.target - key.height) < 0.02) key.height = key.target;
+      else moving = true;
+      caps[i].redraw();
+    });
+    frame = moving ? requestAnimationFrame(step) : 0;
+  }
+
+  function press(pressed: Key, at: number[], reach: number, depth: number) {
+    for (const key of keys) {
+      const du = Math.max(key.u0 - at[0], 0, at[0] - key.u1);
+      const v0 = key.row * UNIT;
+      const dv = Math.max(v0 - at[1], 0, at[1] - v0 - UNIT);
+      const share =
+        key === pressed ? 1 : Math.max(0, 1 - Math.hypot(du, dv) / reach);
+      key.target = key.full - TRAVEL * depth * share;
+    }
+    if (lit !== pressed) {
+      if (lit) caps[keys.indexOf(lit)].side.classList.remove("hi");
+      caps[keys.indexOf(pressed)].side.classList.add("hi");
+      lit = pressed;
+    }
+    if (!frame) {
+      last = performance.now();
+      frame = requestAnimationFrame(step);
+    }
+  }
+
+  // At rest, enter sits a little way down.
+  const rest = () => press(enter, [enter.u, enter.v], 1.6 * UNIT, 0.6);
+
+  function hover(event: PointerEvent) {
+    const matrix = svg.getScreenCTM();
+    if (!matrix) return;
+    const { x, y } = new DOMPoint(event.clientX, event.clientY).matrixTransform(
+      matrix.inverse(),
+    );
+    for (const key of keys) {
+      const [u, v] = camera.unproject([x, y], key.full);
+      if (
+        u >= key.u0 &&
+        u < key.u1 &&
+        v >= key.row * UNIT &&
+        v < (key.row + 1) * UNIT
+      ) {
+        press(key, [u, v], REACH, 1);
+        return;
+      }
+    }
+    rest();
+  }
+
+  // Turning.
+  function turnTo(nextYaw: number, nextPitch: number) {
+    yaw = nextYaw;
+    pitch = Math.min(Math.max(nextPitch, MIN_PITCH), MAX_PITCH);
+    camera.aim(yaw, pitch);
+    for (const redraw of redraws) redraw();
+    restack();
+  }
+
+  let grab: { x: number; y: number; yaw: number; pitch: number } | null = null;
+  const listeners = new AbortController();
+  const { signal } = listeners;
+  const listen = <K extends keyof SVGSVGElementEventMap>(
+    type: K,
+    handler: (event: SVGSVGElementEventMap[K]) => void,
+  ) => svg.addEventListener(type, handler, { signal });
+
+  listen("pointerdown", (event) => {
+    if (event.button !== 0) return;
+    event.preventDefault();
+    svg.setPointerCapture(event.pointerId);
+    grab = { x: event.clientX, y: event.clientY, yaw, pitch };
+    rest();
+  });
+  listen("pointermove", (event) => {
+    if (!grab) return hover(event);
+    // The near edge follows the pointer.
+    turnTo(
+      grab.yaw - (event.clientX - grab.x) * 0.4,
+      grab.pitch + (event.clientY - grab.y) * 0.3,
+    );
+  });
+  listen("lostpointercapture", () => (grab = null));
+  listen("pointerleave", () => {
+    if (!grab) rest();
+  });
+  listen("dblclick", () => turnTo(HOME.yaw, HOME.pitch));
+  listen("keydown", (event) => {
+    const turns: Record<string, [number, number]> = {
+      ArrowLeft: [10, 0],
+      ArrowRight: [-10, 0],
+      ArrowUp: [0, -5],
+      ArrowDown: [0, 5],
+    };
+    const turn = turns[event.key];
+    if (!turn) return;
+    event.preventDefault();
+    turnTo(yaw + turn[0], pitch + turn[1]);
+  });
+
+  rest();
+
+  // Assembly.
+  const animations: Animation[] = [];
+  // Until `play`, the board is bare.
+  if (!reducedMotion) capLayer.style.visibility = "hidden";
+
+  function drop(part: SVGElement, delay: number) {
+    const animation = part.animate(
+      [
+        {
+          transform: `translateY(-${DROP}px)`,
+          opacity: 0,
+          easing: "cubic-bezier(0.45, 0, 0.85, 0.55)", // gathers speed
+        },
+        { opacity: 1, offset: 0.3 },
+        { transform: "translateY(0)", offset: 0.76, easing: "ease-out" },
+        { transform: "translateY(-2.5px)", offset: 0.88, easing: "ease-in" },
+        { transform: "translateY(0)", opacity: 1 },
+      ],
+      { duration: FALL, delay, fill: "backwards" },
+    );
+    animations.push(animation);
+    return animation;
+  }
+
+  function play() {
+    if (reducedMotion) return;
+
+    switches = keys.map((key) => {
+      const group = element<SVGGElement>("g");
+      const box = (half: number, from: number, to: number) => {
+        draw(group, "sil", () =>
+          camera.solid([
+            ...square(key.u, key.v, half, from),
+            ...square(key.u, key.v, half, to),
+          ]),
+        );
+        draw(group, "nf", () => camera.line(square(key.u, key.v, half, to)));
+      };
+      box(4.6, 0, 4); // housing
+      box(1.8, 4, 7); // stem
+      return { key, group };
+    });
+    painted = "";
+    restack();
+    capLayer.style.visibility = "";
+
+    const landings = keys.map((key, i) => {
+      const delay = (key.u / WIDTH) * SWEEP + key.row * ROW_LAG;
+      drop(switches[i].group, delay);
+      return drop(key.cap, CAPS_AT + delay).finished;
+    });
+
+    // Once every cap has landed the switches can't be seen.
+    Promise.all(landings).then(
+      () => (switchLayer.style.display = "none"),
+      () => {},
+    );
+  }
+
+  function destroy() {
+    listeners.abort();
+    cancelAnimationFrame(frame);
+    for (const animation of animations) animation.cancel();
+    svg.replaceChildren();
+  }
+
+  return { play, destroy };
+}

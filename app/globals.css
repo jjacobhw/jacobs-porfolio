@@ -25,6 +25,40 @@
   color-scheme: dark;
 }
 
+/* The lines of the keyboard on the desktop. */
+.keyboard {
+  --key-hi: #000000;
+  --key-edge: #3f3f46;
+  --key-lo: #8e8e99;
+}
+
+[data-theme="dark"] .keyboard {
+  --key-hi: #ffffff;
+  --key-edge: #b4b4bd;
+  --key-lo: #6b6b75;
+}
+
+.keyboard path {
+  /* Filled, so that near parts hide far ones. */
+  fill: var(--background);
+  stroke: var(--key-edge);
+  stroke-width: 0.9px;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.keyboard .nf {
+  fill: none;
+}
+
+.keyboard .lo {
+  stroke: var(--key-lo);
+}
+
+.keyboard .hi {
+  stroke: var(--key-hi);
+}
+
 /*
  * Two layers behind the content: ::before refracts the backdrop, then ::after
  * frosts it and draws the rim. They are separate so that a browser which can't

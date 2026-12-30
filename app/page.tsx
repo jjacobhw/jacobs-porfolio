@@ -1,5 +1,4 @@
-// The window for this route is rendered by the layout, so it can stay open
-// while other routes are visited.
-export default function HomePage() {
+// The bare desktop: every window is minimized or closed. The layout draws it.
+export default function DesktopPage() {
   return null;
 }

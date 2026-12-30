@@ -11,7 +11,7 @@ import { useWindowManager } from "./window-manager";
 const tabIcons: Partial<
   Record<TabId, { Icon: LucideIcon; color: string }>
 > = {
-  "/": { Icon: House, color: "from-sky-400 to-blue-600" },
+  "/home": { Icon: House, color: "from-sky-400 to-blue-600" },
   "/education": { Icon: GraduationCap, color: "from-violet-400 to-purple-600" },
   "/experiences": { Icon: Briefcase, color: "from-amber-400 to-orange-600" },
 };

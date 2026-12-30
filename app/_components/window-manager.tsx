@@ -1,8 +1,14 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import { createContext, type ReactNode, use, useState } from "react";
-import { isTabId, type TabId } from "../_data/tabs";
+import {
+  createContext,
+  type ReactNode,
+  use,
+  useEffect,
+  useState,
+} from "react";
+import { isTabId, type TabId, tabs } from "../_data/tabs";
 
 type OpenWindow = { id: TabId; minimized: boolean };
 
@@ -31,8 +37,9 @@ function bringToFront(windows: OpenWindow[], id: TabId) {
 
 export function WindowManager({ children }: { children: ReactNode }) {
   const pathname = usePathname();
+  // Every window starts minimized, whichever address was loaded.
   const [windows, setWindows] = useState<OpenWindow[]>(() =>
-    isTabId(pathname) ? [{ id: pathname, minimized: false }] : [],
+    tabs.map(({ id }) => ({ id, minimized: true })),
   );
   const [seenPathname, setSeenPathname] = useState(pathname);
 
@@ -44,9 +51,23 @@ export function WindowManager({ children }: { children: ReactNode }) {
     }
   }
 
+  const focused = windows.findLast((window) => !window.minimized)?.id;
+
+  // The address follows the focused window.
+  useEffect(() => {
+    // Deferred so that on the first load Next.js is already watching history.
+    const timer = setTimeout(() => {
+      const url = focused ?? "/";
+      if (window.location.pathname !== url) {
+        window.history.replaceState(null, "", url);
+      }
+    });
+    return () => clearTimeout(timer);
+  }, [focused]);
+
   const actions: WindowActions = {
     windows,
-    focused: windows.findLast((window) => !window.minimized)?.id,
+    focused,
     open: (id) => setWindows((current) => bringToFront(current, id)),
     close: (id) =>
       setWindows((current) => current.filter((window) => window.id !== id)),

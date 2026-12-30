@@ -54,7 +54,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             <Wallpaper />
             <Desktop
               contents={{
-                "/": <Home />,
+                "/home": <Home />,
                 "/education": (
                   <Timeline heading="Education" entries={education} />
                 ),

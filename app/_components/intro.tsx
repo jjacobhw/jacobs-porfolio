@@ -3,6 +3,7 @@
 import { AppleHelloEnglishEffect } from "@/components/ui/apple-hello-effect";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useEffect, useState } from "react";
+import { INTRO_DONE } from "./intro-done";
 
 // Multiplies the drawing's durations, so smaller is faster. 1 takes 3.5s.
 const SPEED = 0.8;
@@ -34,7 +35,9 @@ export function Intro() {
   }, [visible, drawn]);
 
   return (
-    <AnimatePresence>
+    <AnimatePresence
+      onExitComplete={() => window.dispatchEvent(new Event(INTRO_DONE))}
+    >
       {visible && (
         <motion.div
           className="intro fixed inset-0 z-50 flex items-center justify-center bg-background text-foreground"
