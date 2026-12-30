@@ -36,9 +36,11 @@ function getServerSnapshot() {
 export function MenuBar({
   title,
   resumeUrl,
+  email,
 }: {
   title: string;
   resumeUrl: string;
+  email: string;
 }) {
   const date = useSyncExternalStore(subscribe, getDate, getServerSnapshot);
   const time = useSyncExternalStore(subscribe, getTime, getServerSnapshot);
@@ -47,6 +49,13 @@ export function MenuBar({
     <header className="flex h-7 shrink-0 items-center justify-between bg-white/40 px-4 text-[13px] backdrop-blur-2xl dark:bg-black/35">
       <div className="flex items-center gap-3">
         <span className="font-semibold">{title}</span>
+        <a
+          // Inert, like Resume, until email is filled in.
+          href={email ? `mailto:${email}` : undefined}
+          className="rounded-md px-2 py-0.5 font-medium hover:bg-foreground/10"
+        >
+          Email
+        </a>
         <a
           // Without an href the link is inert until resumeUrl is filled in.
           href={resumeUrl || undefined}

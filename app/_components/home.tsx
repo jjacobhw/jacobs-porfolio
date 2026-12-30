@@ -5,7 +5,6 @@ export function Home() {
   return (
     <section className="mx-auto flex max-w-sm flex-col items-center">
       <ProfileCard
-        name={profile.name}
         handle={profile.handle}
         handleUrl={profile.handleUrl}
         headline={profile.headline}

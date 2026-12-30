@@ -8,18 +8,20 @@ export type TimelineEntry = {
 };
 
 export const profile = {
-  name: "Jacob Hong-En Wei",
+  name: "Jacob H. Wei",
   handle: "@jacobhwei",
   handleUrl: "https://www.instagram.com/jacobhwei/",
   // Opened by the menu bar's Resume button: a full URL, or a file in public/
   // such as "/resume.pdf".
   resumeUrl: "",
+  // Opened by the menu bar's Email button, e.g. "you@example.com".
+  email: "",
   // A file in public/ is referenced without "public", e.g. "/jacob.jpg".
   photo:
     "/jacob.jpg",
   headline: "",
   introduction:
-    "Introduce yourself in a few sentences: who you are, what you enjoy building, and what you are looking for next.",
+    "Hello, I'm Jacob! I have a passion for software development, where my specialization lies within cloud computing, AI infrastructure and explainable AI. In my free time, I like to read the Bible, listen to music, cook, golf, building computers, spending time outdoors with friends and going to the beach. Feel free to learn more about me in the dock and thanks for checking out my portfolio!",
 };
 
 // Shown in the dock, after the page tabs. An entry without `href` goes nowhere.

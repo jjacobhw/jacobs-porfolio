@@ -3,7 +3,6 @@ import Image from "next/image";
 import Link from "next/link";
 
 export type ProfileCardProps = {
-  name: string;
   handle: string;
   handleUrl: string;
   headline: string;
@@ -13,7 +12,6 @@ export type ProfileCardProps = {
 };
 
 export function Component({
-  name,
   handle,
   handleUrl,
   headline,
@@ -32,10 +30,6 @@ export function Component({
           sizes="(min-width: 480px) 448px, 100vw"
           className="object-cover transition-transform duration-700 ease-out group-hover:scale-[1.03] motion-reduce:transform-none"
         />
-        <div className="pointer-events-none absolute inset-x-0 top-0 h-32 bg-linear-to-b from-black/50 to-transparent" />
-        <h1 className="absolute top-5 left-5 text-2xl font-medium tracking-tight text-white drop-shadow-lg">
-          {name}
-        </h1>
       </div>
 
       <div className="flex items-center justify-between gap-3 px-2 pt-3 pb-1">

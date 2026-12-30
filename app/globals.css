@@ -25,22 +25,6 @@
   color-scheme: dark;
 }
 
-.wallpaper {
-  background:
-    radial-gradient(90% 70% at 15% 100%, #f7a072 0%, transparent 60%),
-    radial-gradient(80% 70% at 85% 80%, #d86fb0 0%, transparent 60%),
-    radial-gradient(90% 80% at 70% 0%, #5aa9f0 0%, transparent 65%),
-    linear-gradient(160deg, #9fc9f5, #8d7ddb);
-}
-
-[data-theme="dark"] .wallpaper {
-  background:
-    radial-gradient(90% 70% at 15% 100%, #7a3b2e 0%, transparent 60%),
-    radial-gradient(80% 70% at 85% 80%, #5c2a63 0%, transparent 60%),
-    radial-gradient(90% 80% at 70% 0%, #1c4a80 0%, transparent 65%),
-    linear-gradient(160deg, #0d1b33, #1d1440);
-}
-
 /*
  * Two layers behind the content: ::before refracts the backdrop, then ::after
  * frosts it and draws the rim. They are separate so that a browser which can't

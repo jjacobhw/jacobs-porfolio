@@ -7,6 +7,7 @@ import { Intro } from "./_components/intro";
 import { MenuBar } from "./_components/menu-bar";
 import { Music } from "./_components/music";
 import { Timeline } from "./_components/timeline";
+import { Wallpaper } from "./_components/wallpaper";
 import { WindowManager } from "./_components/window-manager";
 import { education, experiences, profile } from "./_data/profile";
 import { themeScript } from "./_data/theme";
@@ -41,14 +42,16 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>
-      <body className="wallpaper flex h-dvh flex-col overflow-hidden">
+      <body className="flex h-dvh flex-col overflow-hidden">
         <Intro />
         <WindowManager>
           <MenuBar
             title={profile.name || profile.handle}
             resumeUrl={profile.resumeUrl}
+            email={profile.email}
           />
           <main className="relative isolate min-h-0 flex-1">
+            <Wallpaper />
             <Desktop
               contents={{
                 "/": <Home />,

@@ -113,7 +113,7 @@ async function MusicContent() {
             rel="noopener noreferrer"
             className="text-body rounded-full bg-[#1db954] px-5 py-2 font-bold! text-black hover:bg-[#1ed760]"
           >
-            Open in Spotify
+            See More
           </a>
         )}
       </header>
