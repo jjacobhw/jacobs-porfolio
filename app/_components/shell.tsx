@@ -9,8 +9,8 @@ import {
 } from "react";
 import { links } from "../_data/profile";
 import type { KeyAction } from "./keyboard-figure";
-import { type PopupName, Popup } from "./popups";
 import { toggleTheme } from "./theme-toggle";
+import { useWindowManager } from "./window-manager";
 
 type Part = "menu" | "dock";
 
@@ -27,11 +27,11 @@ function openInNewTab(label: string) {
   if (href) window.open(href, "_blank", "noopener,noreferrer");
 }
 
-/** What surrounds the desktop: the menu bar, the dock and the popups. */
+/** What surrounds the desktop: the menu bar and the dock. */
 export function Shell({ children }: { children: ReactNode }) {
   // Only the keyboard shows until its keys bring these out.
   const [shown, setShown] = useState({ menu: false, dock: false });
-  const [popup, setPopup] = useState<PopupName | null>(null);
+  const { open } = useWindowManager();
 
   // Stable, so that the keyboard isn't rebuilt when something here changes.
   const run = useCallback((action: KeyAction) => {
@@ -47,18 +47,17 @@ export function Shell({ children }: { children: ReactNode }) {
       case "info":
       case "email":
       case "resume":
-        return setPopup(action);
+        return open(action);
       case "github":
         return openInNewTab("GitHub");
       case "linkedin":
         return openInNewTab("LinkedIn");
     }
-  }, []);
+  }, [open]);
 
   return (
     <ShellContext value={{ shown, run }}>
       {children}
-      {popup && <Popup name={popup} onClose={() => setPopup(null)} />}
     </ShellContext>
   );
 }

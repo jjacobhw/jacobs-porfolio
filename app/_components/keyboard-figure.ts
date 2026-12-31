@@ -71,6 +71,25 @@ const MAX_PITCH = 85;
 const SCALE = 1.65;
 const CENTRE = [200, 162];
 
+// A Cherry MX switch, to the datasheet's proportions. A key's 14 units are
+// 19.05mm. Widths are from the middle and heights from the PCB.
+const SWITCH = {
+  pins: -2.4,
+  body: 5.15, // The bottom housing, 14mm across.
+  flange: 5.7, // The lip that sits on a mounting plate, 15.6mm across.
+  lip: 3,
+  seam: 3.7, // Where the top housing meets the bottom one, 5mm up.
+  skirt: 5.3,
+  shoulder: 4.9, // Where the top housing starts to taper in.
+  topU: 3.8,
+  topV: 4.1,
+  top: 8.5, // 11.6mm up.
+  collar: 9,
+  stem: 11.2, // The stem stands 3.6mm proud.
+  arm: 1.5, // The cross: how far an arm reaches, and half its width.
+  thick: 0.48,
+};
+
 // The assembly: switches drop first, then caps, as a wave across the board.
 const DROP = 90;
 const FALL = 500;
@@ -120,11 +139,40 @@ const square = (u: number, v: number, half: number, z = 0): Point[] => [
   [u - half, v + half, z],
 ];
 
-const circle = (u: number, v: number, radius: number): Point[] =>
+const circle = (u: number, v: number, radius: number, z = 0): Point[] =>
   Array.from({ length: 12 }, (_, i) => {
     const angle = (i / 12) * Math.PI * 2;
-    return [u + radius * Math.cos(angle), v + radius * Math.sin(angle)];
+    return [u + radius * Math.cos(angle), v + radius * Math.sin(angle), z];
   });
+
+/** A box with rounded corners, centred on u, v. */
+const plate = (
+  u: number,
+  v: number,
+  halfU: number,
+  halfV: number,
+  z: number,
+  radius = 0.8,
+) => rounded([u - halfU, v - halfV, u + halfU, v + halfV], radius, z);
+
+/** The outline of the cross on top of a switch's stem. */
+function cross(u: number, v: number, z: number): Point[] {
+  const { arm: a, thick: t } = SWITCH;
+  return [
+    [-t, -a],
+    [t, -a],
+    [t, -t],
+    [a, -t],
+    [a, t],
+    [t, t],
+    [t, a],
+    [-t, a],
+    [-t, t],
+    [-a, t],
+    [-a, -t],
+    [-t, -t],
+  ].map(([du, dv]): Point => [u + du, v + dv, z]);
+}
 
 /** The outline round a set of points, which is how a solid looks from afar. */
 function hull(points: Screen[]) {
@@ -544,6 +592,100 @@ export function createKeyboard(
     turnTo(yaw + turn[0], pitch + turn[1]);
   });
 
+  // Painted from the bottom up, so that higher parts hide lower ones.
+  function drawSwitch(group: SVGGElement, u: number, v: number) {
+    const part = (className: string, d: () => string) =>
+      draw(group, className, d);
+    const solid = (points: Point[]) =>
+      part("sil", () => camera.solid(points));
+    const line = (className: string, points: Point[], closed = true) =>
+      part(className, () => camera.line(points, closed));
+    const s = SWITCH;
+
+    // The two metal pins, over the sockets' pin holes, and the plastic post.
+    for (const [du, dv] of [
+      [-2.8, -2],
+      [1.8, -3.3],
+    ]) {
+      solid([
+        ...circle(u + du, v + dv, 0.25, s.pins),
+        ...circle(u + du, v + dv, 0.5, 0),
+      ]);
+    }
+    solid([
+      ...circle(u, v, 1, s.pins),
+      ...circle(u, v, 1.45, s.pins / 2),
+      ...circle(u, v, 1.45, 0),
+    ]);
+
+    // The bottom housing and its lip.
+    const body = (half: number, z: number) => plate(u, v, half, half, z);
+    solid([...body(s.body - 0.4, 0), ...body(s.body, s.lip)]);
+    solid([...body(s.flange, s.lip), ...body(s.flange, s.seam)]);
+    line("nf lo", body(s.flange, s.seam));
+
+    // The top housing: a straight skirt, then a taper to a flat top.
+    const top = (z: number) => plate(u, v, s.topU, s.topV, z);
+    solid([...body(s.skirt, s.seam), ...body(s.skirt, s.shoulder)]);
+    solid([...body(s.skirt, s.shoulder), ...top(s.top)]);
+    line("nf lo", body(s.skirt, s.shoulder));
+    line("nf", top(s.top));
+    // The three corners of the taper that can face the viewer.
+    for (const [a, b] of [
+      [1, 1],
+      [-1, 1],
+      [1, -1],
+    ]) {
+      part("nf lo", () => {
+        const facing = camera.facing();
+        const du = a * facing.u;
+        const dv = b * facing.v;
+        const low = s.skirt - 0.25;
+        return camera.line(
+          [
+            [u + du * low, v + dv * low, s.shoulder],
+            [u + du * (s.topU - 0.25), v + dv * (s.topV - 0.25), s.top],
+          ],
+          false,
+        );
+      });
+    }
+
+    // The snap-fit latch, on whichever of the front and back is in view.
+    part("sil", () => {
+      const face = v + camera.facing().v * s.flange;
+      return camera.line([
+        [u - 2.5, face, 1.4],
+        [u - 1.6, face, s.shoulder],
+        [u + 1.6, face, s.shoulder],
+        [u + 2.5, face, 1.4],
+        [u + 1.3, face, 1.4],
+        [u + 0.9, face, s.seam],
+        [u - 0.9, face, s.seam],
+        [u - 1.3, face, 1.4],
+      ]);
+    });
+
+    // The window for an LED, then the stem in its collar.
+    line("nf", circle(u, v + 2.7, 0.9, s.top));
+    const collar = (z: number) => plate(u, v, 2.4, 1.9, z, 0.3);
+    solid([...collar(s.top), ...collar(s.collar)]);
+    line("nf", collar(s.collar));
+    for (const [halfU, halfV] of [
+      [s.arm, s.thick],
+      [s.thick, s.arm],
+    ]) {
+      const end = (z: number): Point[] => [
+        [u - halfU, v - halfV, z],
+        [u + halfU, v - halfV, z],
+        [u + halfU, v + halfV, z],
+        [u - halfU, v + halfV, z],
+      ];
+      solid([...end(s.collar), ...end(s.stem)]);
+    }
+    line("sil", cross(u, v, s.stem));
+  }
+
   // Assembly.
   const animations: Animation[] = [];
   // Until `play`, the board is bare.
@@ -571,19 +713,10 @@ export function createKeyboard(
   function play() {
     if (reducedMotion) return;
 
+    const drawn = redraws.length;
     switches = keys.map((key) => {
       const group = element<SVGGElement>("g");
-      const box = (half: number, from: number, to: number) => {
-        draw(group, "sil", () =>
-          camera.solid([
-            ...square(key.u, key.v, half, from),
-            ...square(key.u, key.v, half, to),
-          ]),
-        );
-        draw(group, "nf", () => camera.line(square(key.u, key.v, half, to)));
-      };
-      box(4.6, 0, 4); // housing
-      box(1.8, 4, 7); // stem
+      drawSwitch(group, key.u, key.v);
       return { key, group };
     });
     painted = "";
@@ -597,8 +730,13 @@ export function createKeyboard(
     });
 
     // Once every cap has landed the switches can't be seen.
+    // Drop them, so that turning the board doesn't go on redrawing them.
     Promise.all(landings).then(
-      () => (switchLayer.style.display = "none"),
+      () => {
+        switchLayer.remove();
+        switches = [];
+        redraws.length = drawn;
+      },
       () => {},
     );
   }

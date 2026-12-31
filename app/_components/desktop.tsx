@@ -2,8 +2,17 @@
 
 import type { MouseEvent, ReactNode } from "react";
 import { isTabId, type TabId, tabs } from "../_data/tabs";
+import { type PopupName, POPUPS } from "./popups";
 import { Window } from "./window";
 import { useWindowManager } from "./window-manager";
+
+// Where each tab's window first appears, so that they don't hide one another.
+const CASCADE = [
+  "h-[min(38rem,100%)]",
+  "top-7 h-[min(38rem,calc(100%-1.75rem))] md:left-10",
+  "top-14 h-[min(38rem,calc(100%-3.5rem))] md:left-20",
+  "top-21 h-[min(38rem,calc(100%-5.25rem))] md:left-30",
+];
 
 export function Desktop({
   contents,
@@ -22,26 +31,43 @@ export function Desktop({
     if (href && isTabId(href)) open(href);
   }
 
+  const all = [
+    ...tabs.map((tab, index) => ({
+      id: tab.id,
+      title: tab.title,
+      className: `max-w-3xl ${CASCADE[index]}`,
+      bodyClassName: "px-6 py-8 md:px-12",
+      dialog: false,
+      content: contents[tab.id],
+    })),
+    ...(Object.keys(POPUPS) as PopupName[]).map((id) => {
+      const { title, size, Content } = POPUPS[id];
+      return {
+        id,
+        title,
+        className: size,
+        bodyClassName: "flex flex-col p-[clamp(1rem,3vw,1.5rem)]",
+        dialog: true,
+        content: <Content />,
+      };
+    }),
+  ];
+
   // Rendered in a fixed order, stacked with z-index: reordering the DOM would
   // interrupt a drag and reset scroll positions.
-  return tabs.map((tab, index) => {
-    const depth = windows.findIndex((window) => window.id === tab.id);
+  return all.map(({ content, ...props }) => {
+    const depth = windows.findIndex((window) => window.id === props.id);
     if (depth === -1) return null;
 
     return (
       <div
-        key={tab.id}
+        key={props.id}
         onClick={openLinkedWindow}
         style={{ zIndex: depth + 1 }}
         className="pointer-events-none absolute inset-0 flex flex-col justify-center px-3 pt-4 md:px-8 md:pt-6"
       >
-        <Window
-          id={tab.id}
-          title={tab.title}
-          cascade={index}
-          minimized={windows[depth].minimized}
-        >
-          {contents[tab.id]}
+        <Window {...props} minimized={windows[depth].minimized}>
+          {content}
         </Window>
       </div>
     );

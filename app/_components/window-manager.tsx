@@ -5,28 +5,33 @@ import {
   createContext,
   type ReactNode,
   use,
+  useCallback,
   useEffect,
   useState,
 } from "react";
 import { isTabId, type TabId, tabs } from "../_data/tabs";
+import type { PopupName } from "./popups";
 
-type OpenWindow = { id: TabId; minimized: boolean };
+/** A tab's window, or a popup opened from the keyboard. */
+export type WindowId = TabId | PopupName;
+
+type OpenWindow = { id: WindowId; minimized: boolean };
 
 type WindowActions = {
   /** Open windows, back to front. */
   windows: OpenWindow[];
   /** The frontmost window that isn't minimized. */
-  focused: TabId | undefined;
+  focused: WindowId | undefined;
   /** Opens the window, or restores it and brings it to the front. */
-  open: (id: TabId) => void;
-  close: (id: TabId) => void;
-  minimize: (id: TabId) => void;
+  open: (id: WindowId) => void;
+  close: (id: WindowId) => void;
+  minimize: (id: WindowId) => void;
   minimizeAll: () => void;
 };
 
 const WindowContext = createContext<WindowActions | null>(null);
 
-function bringToFront(windows: OpenWindow[], id: TabId) {
+function bringToFront(windows: OpenWindow[], id: WindowId) {
   const front = windows.at(-1);
   if (front?.id === id && !front.minimized) return windows;
 
@@ -54,22 +59,32 @@ export function WindowManager({ children }: { children: ReactNode }) {
 
   const focused = windows.findLast((window) => !window.minimized)?.id;
 
-  // The address follows the focused window.
+  // The address follows the frontmost tab. Popups don't have one.
+  const address = windows.findLast(
+    (window) => !window.minimized && isTabId(window.id),
+  )?.id;
+
+  // Stable, so that the keyboard isn't rebuilt when a window changes.
+  const open = useCallback(
+    (id: WindowId) => setWindows((current) => bringToFront(current, id)),
+    [],
+  );
+
   useEffect(() => {
     // Deferred so that on the first load Next.js is already watching history.
     const timer = setTimeout(() => {
-      const url = focused ?? "/";
+      const url = address ?? "/";
       if (window.location.pathname !== url) {
         window.history.replaceState(null, "", url);
       }
     });
     return () => clearTimeout(timer);
-  }, [focused]);
+  }, [address]);
 
   const actions: WindowActions = {
     windows,
     focused,
-    open: (id) => setWindows((current) => bringToFront(current, id)),
+    open,
     close: (id) =>
       setWindows((current) => current.filter((window) => window.id !== id)),
     minimizeAll: () =>

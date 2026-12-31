@@ -1,0 +1,161 @@
+/*
+ * Window motion. Only transform, opacity and clip-path are animated. The dock
+ * offsets (--dock-x, --dock-y, --translate-x, --translate-y, --skew) are set by
+ * aimAtDock() in app/_components/window-motion.ts.
+ */
+.macos-window {
+  --ease-decelerate: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-spring: cubic-bezier(0.32, 0.72, 0, 1);
+  /* Where the window collapses to: a point on its bottom edge. */
+  transform-origin: var(--dock-x, 50%) var(--dock-y, 100%);
+  will-change: transform, opacity;
+}
+
+.macos-window.is-opening {
+  animation: window-open 250ms var(--ease-decelerate) both;
+}
+
+.macos-window.is-closing {
+  animation: window-close 180ms var(--ease-spring) both;
+  pointer-events: none;
+}
+
+.macos-window.is-minimizing {
+  animation: genie-minimize 350ms var(--ease-spring) both;
+  pointer-events: none;
+}
+
+.macos-window.is-restoring {
+  animation: genie-restore 350ms var(--ease-spring) both;
+}
+
+.macos-window.is-minimized {
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* A full-screen window covers the menu bar and the dock, also while it zooms. */
+main:has(
+  .macos-window.is-maximized:not(.is-minimized),
+  .macos-window[data-zooming]
+) {
+  z-index: 20;
+}
+
+@keyframes window-open {
+  from {
+    transform: scale(0.92);
+    transform-origin: center;
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    transform-origin: center;
+    opacity: 1;
+  }
+}
+
+@keyframes window-close {
+  from {
+    transform: none;
+    transform-origin: center;
+    opacity: 1;
+  }
+  to {
+    transform: scale(0.94);
+    transform-origin: center;
+    opacity: 0;
+  }
+}
+
+/*
+ * The genie: the bottom edge pinches toward the dock, then the window pours in.
+ * The first polygon reaches past the box so that the shadow isn't cut off.
+ */
+@keyframes genie-minimize {
+  0% {
+    transform: translate(0, 0) scale(1) skewX(0deg);
+    clip-path: polygon(-20% -20%, 120% -20%, 120% 120%, -20% 120%);
+    animation-timing-function: cubic-bezier(0.4, 0, 1, 1);
+  }
+  40% {
+    transform: translate(
+        calc(var(--translate-x, 0px) * 0.25),
+        calc(var(--translate-y, 0px) * 0.25)
+      )
+      scale(0.85, 1.05) skewX(var(--skew, 0deg));
+    clip-path: polygon(
+      0% 0%,
+      100% 0%,
+      calc(var(--dock-x, 50%) + 10%) 100%,
+      calc(var(--dock-x, 50%) - 10%) 100%
+    );
+    animation-timing-function: var(--ease-spring);
+  }
+  70% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate(var(--translate-x, 0px), var(--translate-y, 0px))
+      scale(0.05) skewX(0deg);
+    clip-path: polygon(0% 0%, 100% 0%, 60% 100%, 40% 100%);
+    opacity: 0;
+  }
+}
+
+/* The same path, backwards. */
+@keyframes genie-restore {
+  0% {
+    transform: translate(var(--translate-x, 0px), var(--translate-y, 0px))
+      scale(0.05) skewX(0deg);
+    clip-path: polygon(0% 0%, 100% 0%, 60% 100%, 40% 100%);
+    opacity: 0;
+    animation-timing-function: cubic-bezier(0.4, 0, 1, 1);
+  }
+  30% {
+    opacity: 1;
+  }
+  60% {
+    transform: translate(
+        calc(var(--translate-x, 0px) * 0.25),
+        calc(var(--translate-y, 0px) * 0.25)
+      )
+      scale(0.85, 1.05) skewX(var(--skew, 0deg));
+    clip-path: polygon(
+      0% 0%,
+      100% 0%,
+      calc(var(--dock-x, 50%) + 10%) 100%,
+      calc(var(--dock-x, 50%) - 10%) 100%
+    );
+    animation-timing-function: var(--ease-spring);
+  }
+  100% {
+    transform: translate(0, 0) scale(1) skewX(0deg);
+    clip-path: polygon(-20% -20%, 120% -20%, 120% 120%, -20% 120%);
+  }
+}
+
+@keyframes window-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes window-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .macos-window.is-opening,
+  .macos-window.is-restoring {
+    animation: window-fade-in 200ms ease both;
+  }
+
+  .macos-window.is-closing,
+  .macos-window.is-minimizing {
+    animation: window-fade-out 200ms ease both;
+  }
+}

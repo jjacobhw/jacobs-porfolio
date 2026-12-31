@@ -3,11 +3,13 @@
 import {
   type PointerEvent as ReactPointerEvent,
   type ReactNode,
+  useEffect,
+  useLayoutEffect,
   useRef,
   useState,
 } from "react";
-import type { TabId } from "../_data/tabs";
-import { useWindowManager } from "./window-manager";
+import { useWindowManager, type WindowId } from "./window-manager";
+import { aimAtDock, playZoom } from "./window-motion";
 
 type Rect = { x: number; y: number; width: number; height: number };
 
@@ -16,6 +18,9 @@ const MIN_HEIGHT = 200;
 const TITLE_BAR = 40;
 // How much of a window must stay on screen so it can be dragged back.
 const GRIP = 80;
+
+/** The animation a window is in the middle of. */
+type Motion = "opening" | "closing" | "minimizing" | "restoring";
 
 const HANDLES = {
   n: "inset-x-3 top-0 h-1.5 cursor-ns-resize",
@@ -27,14 +32,6 @@ const HANDLES = {
   se: "right-0 bottom-0 size-3 cursor-nwse-resize",
   sw: "bottom-0 left-0 size-3 cursor-nesw-resize",
 };
-
-// Where each window first appears, so that they don't hide one another.
-const CASCADE = [
-  "h-[min(38rem,100%)]",
-  "top-7 h-[min(38rem,calc(100%-1.75rem))] md:left-10",
-  "top-14 h-[min(38rem,calc(100%-3.5rem))] md:left-20",
-  "top-21 h-[min(38rem,calc(100%-5.25rem))] md:left-30",
-];
 
 function clamp(value: number, min: number, max: number) {
   return Math.min(Math.max(value, min), max);
@@ -98,13 +95,19 @@ function trackPointer(
 export function Window({
   id,
   title,
-  cascade,
+  className,
+  bodyClassName,
+  dialog = false,
   minimized,
   children,
 }: {
-  id: TabId;
+  id: WindowId;
   title: string;
-  cascade: number;
+  /** Where the window first appears, and how big. */
+  className: string;
+  bodyClassName: string;
+  /** A popup: it takes the focus on opening, and Escape closes it. */
+  dialog?: boolean;
   minimized: boolean;
   children: ReactNode;
 }) {
@@ -113,6 +116,33 @@ export function Window({
   const [rect, setRect] = useState<Rect | null>(null);
   const [maximized, setMaximized] = useState(false);
   const { focused, open, close, minimize } = useWindowManager();
+  const [motion, setMotion] = useState<Motion | null>(
+    minimized ? null : "opening",
+  );
+  const [wasMinimized, setWasMinimized] = useState(minimized);
+  // Where the window was before maximizing or restoring.
+  const zoomFrom = useRef<DOMRect>(null);
+
+  if (minimized !== wasMinimized) {
+    setWasMinimized(minimized);
+    setMotion(minimized ? "minimizing" : "restoring");
+  }
+
+  useLayoutEffect(() => {
+    if (motion === "minimizing" || motion === "restoring") {
+      aimAtDock(ref.current!, id);
+    }
+  }, [motion, id]);
+
+  useLayoutEffect(() => {
+    if (!zoomFrom.current) return;
+    playZoom(ref.current!, zoomFrom.current);
+    zoomFrom.current = null;
+  }, [maximized]);
+
+  useEffect(() => {
+    if (dialog) ref.current!.focus({ preventScroll: true });
+  }, [dialog]);
 
   function measure(): Rect {
     const element = ref.current!;
@@ -125,6 +155,7 @@ export function Window({
   }
 
   function toggleMaximized() {
+    zoomFrom.current = ref.current!.getBoundingClientRect();
     if (!maximized && !rect) setRect(measure());
     setMaximized(!maximized);
   }
@@ -188,21 +219,31 @@ export function Window({
       : undefined;
 
   const placement = maximized
-    ? "absolute inset-0"
-    : `rounded-xl ${rect ? "absolute" : `relative mx-auto w-full max-w-3xl ${CASCADE[cascade]}`}`;
+    ? "is-maximized fixed inset-0 h-dvh w-screen"
+    : `rounded-xl ${rect ? "absolute" : `relative mx-auto w-full ${className}`}`;
 
   return (
     <div
       ref={ref}
       role="dialog"
       aria-label={title}
+      tabIndex={-1}
+      onKeyDown={(event) => {
+        if (dialog && event.key === "Escape") setMotion("closing");
+      }}
       style={style}
       onPointerDownCapture={() => open(id)}
       onFocusCapture={() => {
         if (!minimized) open(id);
       }}
-      className={`pointer-events-auto flex min-h-0 origin-bottom flex-col overflow-hidden border border-black/10 bg-background/95 shadow-2xl shadow-black/30 backdrop-blur-2xl transition-[translate,scale,opacity,visibility] duration-300 motion-reduce:transition-none dark:border-white/15 ${placement} ${
-        minimized ? "invisible translate-y-1/2 scale-25 opacity-0" : ""
+      onAnimationEnd={(event) => {
+        if (event.target !== event.currentTarget) return;
+        // The window stays until its closing animation is over.
+        if (motion === "closing") close(id);
+        else setMotion(null);
+      }}
+      className={`macos-window pointer-events-auto flex min-h-0 flex-col outline-none overflow-hidden border border-black/10 bg-background/95 shadow-2xl shadow-black/30 backdrop-blur-2xl dark:border-white/15 ${placement} ${
+        motion ? `is-${motion}` : minimized ? "is-minimized" : ""
       }`}
     >
       <div
@@ -216,7 +257,7 @@ export function Window({
           <button
             type="button"
             aria-label="Close window"
-            onClick={() => close(id)}
+            onClick={() => setMotion("closing")}
             className="flex size-3 cursor-pointer items-center justify-center rounded-full bg-[#ff5f57]"
           >
             <span
@@ -260,7 +301,7 @@ export function Window({
         </span>
       </div>
 
-      <div className="min-h-0 flex-auto overflow-y-auto px-6 py-8 md:px-12">
+      <div className={`min-h-0 flex-auto overflow-y-auto ${bodyClassName}`}>
         {children}
       </div>
 

@@ -60,3 +60,41 @@ Follow these for every window, app and component in this project. Size things wi
 
 **Checking a change**
 - Look at it in a default window, a maximized one, and at phone width (375px).
+
+## macOS styling
+
+The site looks like a macOS desktop. New UI follows these.
+
+**Windows**
+- Anything that opens over the desktop is a `Window` (`app/_components/window.tsx`), never a custom modal, `<dialog>` or backdrop. It provides the title bar, the close, minimize and maximize buttons, the centred title, dragging, resizing and the open, close, minimize and maximize motion. Don't rebuild any of these, or add a heading or close button inside the content.
+- A dock window is a tab in `app/_data/tabs.ts`, with its content passed to `Desktop` by `app/layout.tsx` and its starting place in `CASCADE` (`app/_components/desktop.tsx`).
+- A popup is an entry in `POPUPS` (`app/_components/popups.tsx`), with its name added to `PopupName`, opened with `open(name)` from `useWindowManager`. It takes focus, closes on Escape, has no address and no dock icon.
+- Size a window's first appearance with `max-w-*` and a capped height, as the existing entries do.
+
+**Motion**
+- `Window` animates itself. The classes and keyframes are in `app/window-motion.css`, the measuring in `app/_components/window-motion.ts`. Don't add other transitions to a window.
+- Animate only `transform`, `opacity` and `clip-path`, never `width`, `height`, `top` or `left`.
+- Easing: `--ease-decelerate` (`cubic-bezier(0.22, 1, 0.36, 1)`) for things arriving, `--ease-spring` (`cubic-bezier(0.32, 0.72, 0, 1)`) for the rest.
+
+| Action | State | Motion |
+| --- | --- | --- |
+| Open | `.is-opening` | scale from 0.92 and fade in, 250ms, decelerate |
+| Close | `.is-closing` | scale to 0.94 and fade out, 180ms, spring; the window is removed when it ends |
+| Minimize | `.is-minimizing`, then `.is-minimized` | genie into the dock icon, 350ms: the bottom edge pinches at 40%, scale 0.05 at the end, fading over the last 30% |
+| Restore | `.is-restoring` | the genie backwards, 350ms |
+| Maximize and back | `.is-maximized`, `data-zooming` | FLIP (`playZoom`), 300ms, spring |
+
+- A maximized window is full screen (`fixed inset-0`, no rounded corners) and covers the menu bar and dock. Dragging its title bar or pressing the green button restores it.
+- A window minimizes to the element with `data-dock-id` equal to its id, or else to the middle of the dock (`data-dock`). `aimAtDock` sets `--dock-x`, `--dock-y` (the `transform-origin`), `--translate-x`, `--translate-y` and `--skew`.
+- With `prefers-reduced-motion`, every one of these is a plain fade.
+
+**Theme and type**
+- Use the `background` and `foreground` tokens, with opacity for secondary text and hairlines (`text-foreground/70`, `border-foreground/10`), so both themes work.
+- Dark mode is `data-theme` on `<html>`. Let CSS (`dark:`) pick what differs, including icons and images.
+- UI text uses `font-sans` (the system's SF Pro, then Geist). The exceptions are the Music window (`.spotify`) and the keyboard's rounded labels.
+- Glass surfaces such as the dock use `.liquid-glass`. Its element must not have a `backdrop-filter` of its own.
+
+**Icons**
+- Dock app icons are SVGs in `public/icons`, a rounded square in a `0 0 64 64` view box with `rx` of about 14.
+- The tabs left of the divider have a white tile in light mode (`apple-*.svg`) and a black one in dark mode (`apple-*-dark.svg`). Change both files together.
+- In the menu bar and on the keyboard, a sun means light mode and a moon means dark mode.

@@ -12,8 +12,8 @@ export const profile = {
   handle: "@jacobhwei",
   handleUrl: "https://www.instagram.com/jacobhwei/",
   // Opened by the menu bar's Resume button: a full URL, or a file in public/
-  // such as "/resume.pdf".
-  resumeUrl: "/resume.pdf",
+  // such as "/Jacobs_Resume.pdf".
+  resumeUrl: "/Jacobs_Resume.pdf",
   // Used by the Email key and the menu bar's Email button.
   email: "jhwei@ucsc.edu",
   // A file in public/ is referenced without "public", e.g. "/jacob.jpg".
@@ -25,7 +25,11 @@ export const profile = {
 };
 
 // Shown by the keyboard's info key, one paragraph per entry.
-export const instructions: string[] = ["Instructions coming soon."];
+export const instructions: string[] = ["Click the keyboard buttons to open pop-up windows for more info or access additional services. The menu and dock can be activated and deactivated at any time by clicking their respective keys.",
+                                       "Windows can be panned, resized, minimized/maximized and closed in the same way as a desktop application. Double click to the side of the desktop to reset the keyboard to its original position.",
+                                       "Once the dock and menu are open, you can click the icons to navigate to different pages or external links.",
+                                       "Enjoy :)",
+];
 
 // Shown in the dock, after the page tabs. An entry without `href` goes nowhere.
 // `iconSrcDark` replaces `iconSrc` in dark mode.
@@ -55,27 +59,156 @@ export const links: {
   { label: "Mail", iconSrc: "/icons/apple-mail.svg" },
 ];
 
-export const education: TimelineEntry[] = [
+export type Activity = {
+  title: string;
+  /** The dates, shown beside the title. */
+  period?: string;
+  /** Your position, shown under the title. */
+  role?: string;
+  /** Who gave it out, shown under the title. */
+  issuer?: string;
+  description?: string;
+};
+
+export type EducationEntry = {
+  degree: string;
+  school: string;
+  period: string;
+  // A list left empty is not shown.
+  coursework: { level: string; courses: string[] }[];
+  activities: Activity[];
+  extracurriculars: Activity[];
+};
+
+export const education: EducationEntry[] = [
   {
-    title: "Computer Science B.S.",
-    organization: "University of California, Santa Cruz",
+    degree: "Bachelors of Science in Computer Science",
+    school: "University of California, Santa Cruz",
     period: "2023 – 2027",
-    description: "Relevant coursework, honors, or activities.",
+    coursework: [
+      {
+        level: "Graduate",
+        courses: [
+          "Artificial Intelligence",
+          "Advanced Cloud Computing",
+          "Stream Processing and Machine Learning Systems Design",
+          "Foundations of AI Security",
+        ],
+      },
+      {
+        level: "Undergraduate",
+        courses: [
+          "Data Structures & Algorithms",
+          "Probability & Statistics",
+          "Computer Architecture",
+          "Computer Systems Design",
+          "Artificial Intelligence",
+          "Machine Learning",
+          "Natural Language Processing",
+          "Software Engineering",
+          "Programming Languages",
+          "Analysis of Algorithms",
+          "Ethics & Algorithms",
+          "Applied Discrete Mathematics",
+          "Linear Algebra",
+          "Vector Calculus",
+          "Computer Systems & Assembly Language",
+          "Computer Systems & C Programming",
+          "Data Analysis & Emperical Methods",
+          "Programming Abstractions in Python",
+        ],
+      },
+    ],
+    // Replace the placeholders below with your own.
+    activities: [
+      {
+        title: "Sustainable Computing Lab",
+        role: "Undergraduate Researcher",
+        period: "March 2026 – Present",
+        description: "Sustainable Cloud Computing/Distributed Systems",
+      },
+      {
+        title: "AI Explainable Accountability (AIEA) Lab",
+        role: "Undergraduate Researcher",
+        period: "January 2026 – Present",
+        description: "Explainable AI and AI Trustworthiness",
+      },
+      {
+        title: "Teaching Assistant",
+        role: "Baskin Engineering at UCSC",
+        period: "January 2026 – Present",
+        description: "Tutor and grader for Computer Science & Engineering courses.",
+      },
+    ],
+    extracurriculars: [
+      {
+        title: "Citylight Bible Church Member",
+        role: "Campuslight AV Team",
+        period: "January 2026 – Present",
+        description: "Managed audio, slides and visual equipment for weekly Bible studies.",
+      },
+      {
+        title: "Soon Movement Global",
+        role: "Member",
+        period: "March 2024 – Present",
+        description: "Proclaiming the Gospel (Romans 10:1 NASB1995).",
+      },
+    ],
   },
+];
+
+// Shown under their own title in the Education window.
+export const certifications: Activity[] = [
+  {
+    title: "AWS Certified Soulutions Architect – Associate",
+    issuer: "Amazon",
+    period: "In Progress",
+  },
+  {
+    title: "AMD ROCm Certified Associate",
+    issuer: "AMD",
+    period: "July 2026",
+  },
+  {
+    title: "Claude 101",
+    issuer: "Anthropic",
+    period: "July 2026",
+  },
+  {
+    title: "AI Fluency Framework & Foundations",
+    issuer: "Anthropic",
+    period: "January 2026",
+  },
+  {
+    title: "Computing in Python IV: Objects & Algorithms",
+    issuer: "Georgia Institute of Technology",
+    period: "August 2024",
+  },
+  {
+    title: "Computing in Python III: Data Structures",
+    issuer: "Georgia Institute of Technology",
+    period: "December 2023",
+  },
+  {
+    title: "Computing in Python II: Control Structures",
+    issuer: "Georgia Institute of Technology",
+    period: "November 2022",
+  },
+
 ];
 
 export const experiences: TimelineEntry[] = [
   {
-    title: "Job title",
-    organization: "Company name",
-    period: "Start date – End date",
-    description: "What you worked on and the impact it had.",
+    title: "Software Engineer/Undergraduate Researcher",
+    organization: "Sustainable Computing Lab at UCSC",
+    period: "March 2026 – Present",
+    description: "Worked with Professor Abel Souza on Carbon-aware scheduling for cloud and distributed systems.",
   },
   {
-    title: "Job title",
-    organization: "Company name",
-    period: "Start date – End date",
-    description: "What you worked on and the impact it had.",
+    title: "Undergraduate Researcher",
+    organization: "Artificial Intelligence Explainable Accountability (AIEA) Lab at UCSC",
+    period: "January 2026 – Present",
+    description: "Worked with Professor Leilani Gilpin on.",
   },
   {
     title: "Job title",

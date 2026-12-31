@@ -15,7 +15,7 @@ No test runner is configured.
 
 ## Architecture
 
-A portfolio site on Next.js 16 (App Router), React 19, TypeScript and Tailwind CSS 4. The UI mimics a macOS desktop: a menu bar, overlapping windows, and a dock. Each dock tab is its own route (`/home`, `/education`, `/experiences`, `/music`; `/` is the bare desktop) listed in `app/_data/tabs.ts`, but the pages render nothing: the layout passes every window's content to `Desktop`, and `WindowManager` tracks which are open, their stacking order and minimized state, so windows stay open across navigation. The menu bar and dock start hidden: the labelled keys of the desktop keyboard (`keyboard-figure.ts`) show them, open the popups and follow links, all handled in `app/_components/shell.tsx`. The portfolio text is in `app/_data/profile.ts`. `@/*` resolves to the repository root.
+A portfolio site on Next.js 16 (App Router), React 19, TypeScript and Tailwind CSS 4. The UI mimics a macOS desktop: a menu bar, overlapping windows, and a dock. Each dock tab is its own route (`/home`, `/education`, `/experiences`, `/music`; `/` is the bare desktop) listed in `app/_data/tabs.ts`, but the pages render nothing: the layout passes every window's content to `Desktop`, and `WindowManager` tracks which are open, their stacking order and minimized state, so windows stay open across navigation. The menu bar and dock start hidden: the labelled keys of the desktop keyboard (`keyboard-figure.ts`) show them, open the popup windows and follow links, all handled in `app/_components/shell.tsx`. The portfolio text is in `app/_data/profile.ts`. `@/*` resolves to the repository root.
 
 `next.config.ts` changes default behavior in ways that affect how pages must be written:
 
@@ -27,6 +27,10 @@ Tailwind runs through the `@tailwindcss/turbopack` loader declared in `turbopack
 ## Responsive sizing
 
 Every window and component follows the "Responsive sizing" rules in `AGENTS.md`: CSS only (no resize listeners), container queries for window content, `clamp()` type, `auto-fill` grids and capped widths.
+
+## macOS styling
+
+Follow the "macOS styling" rules in `AGENTS.md`. In short: anything that opens over the desktop, including keyboard popups, is a `Window` (no custom modals), colors come from the `background` and `foreground` tokens so both themes work, and dock icons come in light and dark versions. Window open, close, minimize and maximize motion is in `app/window-motion.css` and `app/_components/window-motion.ts`: animate only `transform`, `opacity` and `clip-path`, maximized means full screen, and reduced motion means a plain fade. Timings and easing curves are under "Motion" in `AGENTS.md`.
 
 ## Project Overview
 

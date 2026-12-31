@@ -197,7 +197,7 @@ function DockNav({
           />
         </filter>
       </svg>
-      <ul className={dockNavListVariants({ align })}>
+      <ul data-dock className={dockNavListVariants({ align })}>
         {items.map((item, index) => {
           const isHovered = hoveredIndex === index;
           const itemKey = `${item.label}-${item.href ?? index}`;
@@ -207,6 +207,8 @@ function DockNav({
           const linkProps = {
             "aria-current": item.active ? ("page" as const) : undefined,
             "aria-label": item.label,
+            // Where the window of the same address minimizes to.
+            "data-dock-id": item.href,
             className: dockNavLinkVariants(),
             onBlur: () => {
               setHoveredIndex(null);

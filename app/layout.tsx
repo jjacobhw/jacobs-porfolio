@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Geist, Geist_Mono, Nunito } from "next/font/google";
 import { Desktop } from "./_components/desktop";
 import { Dock } from "./_components/dock";
+import { Education } from "./_components/education";
 import { Home } from "./_components/home";
 import { Intro } from "./_components/intro";
 import { MenuBar } from "./_components/menu-bar";
@@ -10,9 +11,15 @@ import { Reveal, Shell } from "./_components/shell";
 import { Timeline } from "./_components/timeline";
 import { Wallpaper } from "./_components/wallpaper";
 import { WindowManager } from "./_components/window-manager";
-import { education, experiences, profile } from "./_data/profile";
+import {
+  certifications,
+  education,
+  experiences,
+  profile,
+} from "./_data/profile";
 import { themeScript } from "./_data/theme";
 import "./globals.css";
+import "./window-motion.css";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -66,7 +73,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
                 contents={{
                   "/home": <Home />,
                   "/education": (
-                    <Timeline heading="Education" entries={education} />
+                    <Education
+                      entries={education}
+                      certifications={certifications}
+                    />
                   ),
                   "/experiences": (
                     <Timeline heading="Experiences" entries={experiences} />
