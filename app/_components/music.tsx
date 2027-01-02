@@ -118,8 +118,8 @@ async function MusicContent() {
       </header>
 
       <Shelf heading="Featured Playlists" items={music.playlists} />
-      <Shelf heading="Favorite albums" items={music.albums} />
-      <Shelf heading="Favorite artists" items={music.artists} round />
+      <Shelf heading="Some of My Favorite Albums" items={music.albums} />
+      <Shelf heading="Artists on Rotation" items={music.artists} round />
 
       {music.genres.length > 0 && (
         <section className="mt-8">

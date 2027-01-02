@@ -24,11 +24,40 @@ export const profile = {
     "Hello, I'm Jacob! I have a passion for software development, where my specialization lies within cloud computing, AI infrastructure and explainable AI. In my free time, I like to read the Bible, listen to music, cook, golf, building computers, spending time outdoors with friends and going to the beach. Feel free to learn more about me in the dock and thanks for checking out my portfolio!",
 };
 
-// Shown by the keyboard's info key, one paragraph per entry.
-export const instructions: string[] = ["Click the keyboard buttons to open pop-up windows for more info or access additional services. The menu and dock can be activated and deactivated at any time by clicking their respective keys.",
-                                       "Windows can be panned, resized, minimized/maximized and closed in the same way as a desktop application. Double click to the side of the desktop to reset the keyboard to its original position.",
-                                       "Once the dock and menu are open, you can click the icons to navigate to different pages or external links.",
-                                       "Enjoy :)",
+// The receipt printed by the keyboard's info key. Each row is what to press or
+// do, then what happens. Keep a row under about 34 characters to fit a line.
+export const instructions: { heading: string; rows: [string, string][] }[] = [
+  {
+    heading: "Keys",
+    rows: [
+      ["Sun / moon", "light or dark"],
+      ["Menu", "show/hide menu bar"],
+      ["Dock", "show/hide dock"],
+      ["Info", "this receipt"],
+      ["Resume", "my resume"],
+      ["Contact", "email me"],
+      ["GitHub", "opens new tab"],
+      ["LinkedIn", "opens new tab"],
+    ],
+  },
+  {
+    heading: "Windows",
+    rows: [
+      ["Drag title bar", "move"],
+      ["Drag an edge", "resize"],
+      ["Red button", "close"],
+      ["Yellow button", "minimize"],
+      ["Green button", "full screen"],
+    ],
+  },
+  {
+    heading: "Desktop",
+    rows: [
+      ["Drag keyboard", "turn it"],
+      ["Double-click desk", "reset it"],
+      ["Dock icons", "pages and links"],
+    ],
+  },
 ];
 
 // Shown in the dock, after the page tabs. An entry without `href` goes nowhere.
@@ -134,15 +163,21 @@ export const education: EducationEntry[] = [
         description: "Explainable AI and AI Trustworthiness",
       },
       {
-        title: "Teaching Assistant",
-        role: "Baskin Engineering at UCSC",
+        title: "Baskin Engineering at UCSC",
+        role: "Teaching Assistant",
         period: "January 2026 – Present",
         description: "Tutor and grader for Computer Science & Engineering courses.",
+      },
+  {
+        title: "Google Developer Groups (GDSC)",
+        role: "Web Developer",
+        period: "September 2024 – March 2025",
+        description: "Web apps for the UN sustainable development goals and social good.",
       },
     ],
     extracurriculars: [
       {
-        title: "Citylight Bible Church Member",
+        title: "Citylight Bible Church",
         role: "Campuslight AV Team",
         period: "January 2026 – Present",
         description: "Managed audio, slides and visual equipment for weekly Bible studies.",
@@ -211,11 +246,24 @@ export const experiences: TimelineEntry[] = [
     description: "Worked with Professor Leilani Gilpin on.",
   },
   {
-    title: "Job title",
-    organization: "Company name",
-    period: "Start date – End date",
+    title: "Teaching Assistant",
+    organization: "Baskin Engineering at UCSC",
+    period: "January 2026 – Present",
     description: "What you worked on and the impact it had.",
   },
+  {
+    title: "Machine Learning Fellow",
+    organization: "Inference.ai",
+    period: "June 2025 – September 2025",
+    description: "What you worked on and the impact it had.",
+  },
+    {
+    title: "Data Engineering Intern",
+    organization: "Healthcare Practice IT",
+    period: "June 2024 – September 2024",
+    description: "What you worked on and the impact it had.",
+  },
+
 ];
 
 // `image` is a file in public/, such as "/music/cover.jpg". Without one a
@@ -245,12 +293,11 @@ export const featured: {
            "https://open.spotify.com/album/0TMmGHybMKtsjBBEmwXHkF?si=LAM4kfnlT8eEk1ADeV6CBQ",
            "https://open.spotify.com/album/5DfKDonIvNlxlzA4ORIOFm?si=HLhFbDPXTbeoxKIB8O3TWQ",
            "https://open.spotify.com/album/0fEO7g2c5onkaXsybEtuD2?si=awUiJcGPRvewEWsJeKASIQ",
-
-    
   ],
   artists: ["https://open.spotify.com/artist/3dz0NnIZhtKKeXZxLOxCam?si=EgDgwkVgT2OZ3B53jHkkAA",
             "https://open.spotify.com/artist/20wkVLutqVOYrc0kxFs7rA?si=ocgMPTMlSXOIY1a37KhUiA",
             "https://open.spotify.com/artist/6HvZYsbFfjnjFrWF950C9d?si=MhiSN_aDSAyRZNd4LRpmiQ",
+            "https://open.spotify.com/album/6TnYUZpDRbl6GiREL8Md4F?si=5FjlaWZITBq7FuEYQDbSMQ",
             "https://open.spotify.com/artist/2I8H267eH5va9da4vGt38O?si=R-GYoukzQ5OY1QyNI_Ml0w",
             "https://open.spotify.com/artist/35l9BRT7MXmM8bv2WDQiyB?si=v_CMrcXPRPCaffviUkKr8g",
   ],

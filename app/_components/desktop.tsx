@@ -41,12 +41,17 @@ export function Desktop({
       content: contents[tab.id],
     })),
     ...(Object.keys(POPUPS) as PopupName[]).map((id) => {
-      const { title, size, Content } = POPUPS[id];
+      const {
+        title,
+        size,
+        bodyClassName = "flex flex-col p-[clamp(1rem,3vw,1.5rem)]",
+        Content,
+      } = POPUPS[id];
       return {
         id,
         title,
         className: size,
-        bodyClassName: "flex flex-col p-[clamp(1rem,3vw,1.5rem)]",
+        bodyClassName,
         dialog: true,
         content: <Content />,
       };

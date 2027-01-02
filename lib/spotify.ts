@@ -96,18 +96,42 @@ function playlistItem(playlist: Playlist): MusicItem {
   };
 }
 
-// Loads the links from `featured`. One that fails is logged and skipped.
+// The public embed lookup: no login and not counted against the API quota, but
+// it only knows the name and the cover.
+async function getEmbed(link: string): Promise<MusicItem> {
+  const res = await fetch(
+    `https://open.spotify.com/oembed?url=${encodeURIComponent(link)}`,
+  );
+  if (!res.ok) throw new Error(`Spotify oEmbed ${link} failed: ${res.status}`);
+
+  const { title, thumbnail_url } = (await res.json()) as {
+    title: string;
+    thumbnail_url?: string;
+  };
+  return { title, image: thumbnail_url, href: link };
+}
+
+// Loads the links from `featured`, through the public lookup when the API
+// refuses or there is no token. One that fails both is logged and skipped.
 async function getFeatured<T>(
   kind: "playlist" | "album" | "artist",
   links: string[],
-  token: string,
+  token: string | null,
   toItem: (value: T) => MusicItem,
 ) {
   const results = await Promise.allSettled(
     links.map(async (link) => {
       const id = link.match(new RegExp(`${kind}[/:]([A-Za-z0-9]{22})`))?.[1];
       if (!id) throw new Error(`Not a Spotify ${kind} link: ${link}`);
-      return toItem(await getOne<T>(`${kind}s/${id}`, token));
+      const embed = () => getEmbed(`https://open.spotify.com/${kind}/${id}`);
+      if (!token) return embed();
+
+      try {
+        return toItem(await getOne<T>(`${kind}s/${id}`, token));
+      } catch (error) {
+        console.error(error);
+        return embed();
+      }
     }),
   );
 
@@ -136,58 +160,69 @@ function topAlbums(tracks: Track[]): MusicItem[] {
     .map(({ album }) => albumItem(album));
 }
 
+// What fills the rows that have no picks.
+async function getListening(token: string) {
+  const [me, artists, tracks, playlists] = await Promise.all([
+    // Only supplies the button's link, so the page can do without it.
+    getOne<Linked>("me", token).catch(() => null),
+    getList<Artist>(`me/top/artists?limit=${SHELF_SIZE}`, token),
+    getList<Track>("me/top/tracks?limit=50", token),
+    getList<Playlist | null>("me/playlists?limit=50", token),
+  ]);
+
+  return {
+    profileUrl: me?.external_urls.spotify,
+    artists: artists.map(artistItem),
+    albums: topAlbums(tracks),
+    // Private playlists are left out: this page is public.
+    playlists: playlists
+      .filter((playlist) => playlist !== null)
+      .filter((playlist) => playlist.public)
+      .slice(0, SHELF_SIZE)
+      .map(playlistItem),
+  };
+}
+
 /**
- * The `featured` picks, with empty rows filled from your listening. Falls back
- * to the list in profile.ts if Spotify can't be reached.
+ * The `featured` picks, with empty rows filled from your listening, or from the
+ * list in profile.ts if Spotify can't be reached. The picks don't depend on
+ * your account, so they show even then.
  */
 export async function getMusic() {
   "use cache";
 
-  try {
-    const token = await getAccessToken();
-    const [me, artists, tracks, playlists, picked] = await Promise.all([
-      // Only supplies the button's link, so the page can do without it.
-      getOne<Linked>("me", token).catch(() => null),
-      getList<Artist>(`me/top/artists?limit=${SHELF_SIZE}`, token),
-      getList<Track>("me/top/tracks?limit=50", token),
-      getList<Playlist | null>("me/playlists?limit=50", token),
-      Promise.all([
-        getFeatured("artist", featured.artists, token, artistItem),
-        getFeatured("album", featured.albums, token, albumItem),
-        getFeatured("playlist", featured.playlists, token, playlistItem),
-      ]),
-    ]);
-    const [pickedArtists, pickedAlbums, pickedPlaylists] = picked;
-    // Retry soon if a pick didn't load.
-    if (picked.some((row) => row.failed)) cacheLife("minutes");
-    else cacheLife("hours");
-
-    // A row with no picks that loaded is filled automatically.
-    const row = (items: MusicItem[], automatic: MusicItem[]) =>
-      items.length > 0 ? items : automatic;
-
-    return {
-      ...music,
-      live: true,
-      // A link set in profile.ts wins over the signed-in account's.
-      profileUrl: music.profileUrl || (me?.external_urls.spotify ?? ""),
-      artists: row(pickedArtists.items, artists.map(artistItem)),
-      albums: row(pickedAlbums.items, topAlbums(tracks)),
-      playlists: row(
-        pickedPlaylists.items,
-        // Private playlists are left out: this page is public.
-        playlists
-          .filter((playlist) => playlist !== null)
-          .filter((playlist) => playlist.public)
-          .slice(0, SHELF_SIZE)
-          .map(playlistItem),
-      ),
-      genres: [],
-    };
-  } catch (error) {
+  const token = await getAccessToken().catch((error) => {
     console.error(error);
-    // Try again soon rather than keeping the fallback for an hour.
-    cacheLife("minutes");
-    return { ...music, live: false };
-  }
+    return null;
+  });
+  const [listening, ...picked] = await Promise.all([
+    token
+      ? getListening(token).catch((error) => {
+          console.error(error);
+          return null;
+        })
+      : null,
+    getFeatured("artist", featured.artists, token, artistItem),
+    getFeatured("album", featured.albums, token, albumItem),
+    getFeatured("playlist", featured.playlists, token, playlistItem),
+  ]);
+  const [artists, albums, playlists] = picked;
+
+  // Try again soon if something didn't load, rather than keeping it for an hour.
+  if (!listening || picked.some((row) => row.failed)) cacheLife("minutes");
+  else cacheLife("hours");
+
+  // A row with no picks that loaded is filled automatically.
+  const row = (items: MusicItem[], automatic: MusicItem[]) =>
+    items.length > 0 ? items : automatic;
+
+  return {
+    ...music,
+    // A link set in profile.ts wins over the signed-in account's.
+    profileUrl: music.profileUrl || (listening?.profileUrl ?? ""),
+    artists: row(artists.items, listening?.artists ?? music.artists),
+    albums: row(albums.items, listening?.albums ?? music.albums),
+    playlists: row(playlists.items, listening?.playlists ?? music.playlists),
+    genres: listening ? [] : music.genres,
+  };
 }

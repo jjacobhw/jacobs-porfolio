@@ -1,7 +1,8 @@
 "use client";
 
 import type { FormEvent, ReactNode } from "react";
-import { instructions, profile } from "../_data/profile";
+import { profile } from "../_data/profile";
+import { Info } from "./info";
 
 export type PopupName = "info" | "email" | "resume";
 
@@ -9,16 +10,6 @@ const FIELD =
   "w-full rounded-lg border border-foreground/15 bg-transparent px-3 py-2 text-sm";
 const BUTTON =
   "cursor-pointer rounded-lg bg-foreground px-4 py-2 text-sm font-semibold text-background";
-
-function Info() {
-  return (
-    <div className="space-y-3 text-sm leading-relaxed text-foreground/70">
-      {instructions.map((paragraph) => (
-        <p key={paragraph}>{paragraph}</p>
-      ))}
-    </div>
-  );
-}
 
 // There is no mail server: the visitor's own mail app sends the message.
 function Email() {
@@ -83,11 +74,19 @@ function Resume() {
 
 export const POPUPS: Record<
   PopupName,
-  { title: string; size: string; Content: () => ReactNode }
+  {
+    title: string;
+    size: string;
+    /** Replaces the usual padding around the content. */
+    bodyClassName?: string;
+    Content: () => ReactNode;
+  }
 > = {
   info: {
     title: "How to use this site",
-    size: "max-h-full max-w-lg",
+    size: "h-[min(42rem,100%)] max-w-sm",
+    // The printer runs edge to edge.
+    bodyClassName: "",
     Content: Info,
   },
   email: { title: "Inquiries", size: "max-h-full max-w-lg", Content: Email },

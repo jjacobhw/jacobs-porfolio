@@ -91,7 +91,7 @@ The site looks like a macOS desktop. New UI follows these.
 **Theme and type**
 - Use the `background` and `foreground` tokens, with opacity for secondary text and hairlines (`text-foreground/70`, `border-foreground/10`), so both themes work.
 - Dark mode is `data-theme` on `<html>`. Let CSS (`dark:`) pick what differs, including icons and images.
-- UI text uses `font-sans` (the system's SF Pro, then Geist). The exceptions are the Music window (`.spotify`) and the keyboard's rounded labels.
+- UI text uses `font-sans` (the system's SF Pro, then Geist). The exceptions are the Music window (`.spotify`), the keyboard's rounded labels and the info window's printed receipt (`font-mono`).
 - Glass surfaces such as the dock use `.liquid-glass`. Its element must not have a `backdrop-filter` of its own.
 
 **Icons**
